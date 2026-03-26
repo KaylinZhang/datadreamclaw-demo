@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DataDreamClaw — 让数据开发回归业务本质</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Space+Mono:wght@400;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0a0a0f;--paper:#f5f3ee;--accent:#ff4d1c;--accent2:#0057ff;--accent3:#00e5a0;--muted:#8a8a9a;--border:rgba(10,10,15,0.1);--dev:#0057ff;--analysis:#7c3aed;--marketing:#ff4d1c}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Noto Sans SC',sans-serif;background:var(--paper);color:var(--ink);overflow-x:hidden;cursor:none}
+.cursor{position:fixed;width:12px;height:12px;background:var(--accent);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:width .2s,height .2s;mix-blend-mode:multiply}
+.cursor-ring{position:fixed;width:40px;height:40px;border:1.5px solid var(--accent);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:transform .15s ease-out,width .3s,height .3s;opacity:.5}
+nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:20px 60px;background:rgba(245,243,238,.88);backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
+.nav-logo{font-family:'Syne',sans-serif;font-weight:800;font-size:22px;letter-spacing:-.5px;display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.nav-logo .claw-icon{width:32px;height:32px;background:var(--ink);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.nav-links{display:flex;gap:36px;list-style:none}
+.nav-links a{font-family:'Space Mono',monospace;font-size:12px;font-weight:500;color:var(--muted);text-decoration:none;transition:color .2s}
+.nav-links a:hover{color:var(--ink)}
+.nav-cta{background:var(--ink)!important;color:var(--paper)!important;padding:10px 24px;border-radius:100px;font-weight:700!important;transition:background .2s!important}
+.nav-cta:hover{background:var(--accent)!important}
+.ticker-wrap{overflow:hidden;background:var(--accent);padding:12px 0;white-space:nowrap;margin-top:72px}
+.ticker{display:inline-flex;animation:ticker 22s linear infinite}
+.ticker-item{font-family:'Space Mono',monospace;font-size:12px;font-weight:700;color:#fff;padding:0 40px;letter-spacing:.05em}
+.ticker-item::after{content:'✦';margin-left:40px}
+@keyframes ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:120px 60px 80px;position:relative;overflow:hidden}
+.hero-bg{position:absolute;inset:0;background:radial-gradient(ellipse 60% 50% at 80% 20%,rgba(0,87,255,.08) 0%,transparent 60%),radial-gradient(ellipse 40% 40% at 20% 80%,rgba(255,77,28,.07) 0%,transparent 60%);pointer-events:none}
+.hero-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(10,10,15,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(10,10,15,.04) 1px,transparent 1px);background-size:60px 60px;pointer-events:none}
+.hero-tag{display:inline-flex;align-items:center;gap:8px;background:rgba(0,87,255,.08);border:1px solid rgba(0,87,255,.2);color:var(--accent2);padding:6px 16px;border-radius:100px;font-size:12px;font-family:'Space Mono',monospace;font-weight:700;letter-spacing:.05em;margin-bottom:40px;width:fit-content;animation:fadeUp .8s ease both}
+.hero-tag::before{content:'';width:6px;height:6px;background:var(--accent2);border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+.hero-title{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(52px,7vw,96px);line-height:.95;letter-spacing:-3px;max-width:900px;animation:fadeUp .8s .1s ease both}
+.hero-title .accent-word{color:var(--accent);position:relative;display:inline-block}
+.hero-title .accent-word::after{content:'';position:absolute;bottom:4px;left:0;right:0;height:4px;background:var(--accent);border-radius:2px;transform:scaleX(0);transform-origin:left;animation:lineReveal .6s .8s ease forwards}
+@keyframes lineReveal{to{transform:scaleX(1)}}
+.hero-sub{font-size:18px;color:var(--muted);max-width:560px;line-height:1.7;margin-top:32px;font-weight:300;animation:fadeUp .8s .2s ease both}
+.hero-actions{display:flex;gap:16px;align-items:center;margin-top:48px;animation:fadeUp .8s .3s ease both}
+.btn-primary{background:var(--ink);color:var(--paper);padding:16px 36px;border-radius:100px;font-size:15px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:10px;transition:background .2s,transform .2s;border:none;cursor:none}
+.btn-primary:hover{background:var(--accent);transform:translateY(-2px)}
+.btn-secondary{color:var(--ink);padding:16px 36px;border-radius:100px;font-size:15px;font-weight:500;text-decoration:none;display:inline-flex;align-items:center;gap:10px;border:1.5px solid var(--border);transition:border-color .2s,transform .2s;cursor:none}
+.btn-secondary:hover{border-color:var(--ink);transform:translateY(-2px)}
+.hero-stats{display:flex;gap:60px;margin-top:80px;padding-top:40px;border-top:1px solid var(--border);animation:fadeUp .8s .4s ease both}
+.stat-num{font-family:'Syne',sans-serif;font-size:36px;font-weight:800;letter-spacing:-1px}
+.stat-num span{color:var(--accent)}
+.stat-label{font-size:13px;color:var(--muted);margin-top:4px;font-family:'Space Mono',monospace}
+.hero-visual{position:absolute;right:60px;top:50%;transform:translateY(-50%);width:420px;animation:fadeUp .8s .5s ease both}
+.floating-card{background:#fff;border-radius:16px;padding:20px 24px;box-shadow:0 4px 40px rgba(0,0,0,.08),0 1px 4px rgba(0,0,0,.04);border:1px solid rgba(0,0,0,.06);margin-bottom:12px}
+.floating-card.card-1{animation:float1 6s ease-in-out infinite}
+.floating-card.card-2{animation:float2 7s ease-in-out infinite;margin-left:40px}
+.floating-card.card-3{animation:float1 5s ease-in-out infinite;margin-left:20px}
+@keyframes float1{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes float2{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.card-header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.card-dot{width:8px;height:8px;border-radius:50%}
+.card-title-text{font-size:12px;font-family:'Space Mono',monospace;font-weight:700;color:var(--muted);letter-spacing:.05em}
+.skill-list{display:flex;flex-wrap:wrap;gap:6px}
+.skill-tag{padding:4px 10px;border-radius:6px;font-size:11px;font-weight:600;font-family:'Space Mono',monospace}
+.skill-tag.blue{background:rgba(0,87,255,.1);color:var(--accent2)}
+.skill-tag.red{background:rgba(255,77,28,.1);color:var(--accent)}
+.skill-tag.green{background:rgba(0,229,160,.15);color:#00a870}
+.skill-tag.purple{background:rgba(124,58,237,.1);color:#7c3aed}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--accent3);animation:pulse 2s infinite}
+.progress-bar{height:4px;background:rgba(0,0,0,.06);border-radius:2px;margin-top:10px;overflow:hidden}
+.progress-fill{height:100%;border-radius:2px;animation:progressAnim 3s ease-in-out infinite}
+@keyframes progressAnim{0%{width:20%}50%{width:85%}100%{width:20%}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+.section{padding:120px 60px}
+.section-label{font-family:'Space Mono',monospace;font-size:11px;font-weight:700;letter-spacing:.15em;color:var(--muted);text-transform:uppercase;margin-bottom:20px}
+.section-title{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(36px,4vw,56px);letter-spacing:-2px;line-height:1.05;max-width:700px}
+.section-sub{font-size:17px;color:var(--muted);max-width:560px;line-height:1.7;margin-top:20px;font-weight:300}
+.claws-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin-top:60px;border-radius:20px;overflow:hidden;border:1px solid var(--border)}
+.claw-card{background:#fff;padding:48px 40px;position:relative;overflow:hidden;transition:transform .3s}
+.claw-card:hover{transform:translateY(-4px);z-index:2}
+.claw-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.claw-card.dev::before{background:var(--dev)}
+.claw-card.analysis::before{background:var(--analysis)}
+.claw-card.marketing::before{background:var(--marketing)}
+.claw-number{font-family:'Syne',sans-serif;font-size:80px;font-weight:800;line-height:1;opacity:.06;position:absolute;top:20px;right:24px;letter-spacing:-4px}
+.claw-icon-wrap{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:24px}
+.claw-card.dev .claw-icon-wrap{background:rgba(0,87,255,.1)}
+.claw-card.analysis .claw-icon-wrap{background:rgba(124,58,237,.1)}
+.claw-card.marketing .claw-icon-wrap{background:rgba(255,77,28,.1)}
+.claw-name{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;letter-spacing:-.5px;margin-bottom:8px}
+.claw-card.dev .claw-name{color:var(--dev)}
+.claw-card.analysis .claw-name{color:var(--analysis)}
+.claw-card.marketing .claw-name{color:var(--marketing)}
+.claw-desc{font-size:14px;color:var(--muted);line-height:1.7;margin-bottom:28px}
+.claw-features{list-style:none;display:flex;flex-direction:column;gap:10px}
+.claw-features li{display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.5}
+.claw-features li::before{content:'→';font-family:'Space Mono',monospace;font-size:11px;margin-top:2px;flex-shrink:0}
+.claw-card.dev .claw-features li::before{color:var(--dev)}
+.claw-card.analysis .claw-features li::before{color:var(--analysis)}
+.claw-card.marketing .claw-features li::before{color:var(--marketing)}
+
+/* ===== DEVCLAW TABS ===== */
+.devclaw-section{background:var(--ink);color:var(--paper);padding:120px 60px;position:relative;overflow:hidden}
+.devclaw-section .section-label{color:rgba(245,243,238,.4)}
+.devclaw-section .section-title{color:var(--paper)}
+.devclaw-section .section-sub{color:rgba(245,243,238,.5)}
+.devclaw-bg{position:absolute;inset:0;background:radial-gradient(ellipse 50% 60% at 90% 50%,rgba(0,87,255,.15) 0%,transparent 60%),radial-gradient(ellipse 30% 40% at 10% 80%,rgba(255,77,28,.1) 0%,transparent 50%);pointer-events:none}
+.tab-nav{display:flex;gap:4px;margin-top:56px;background:rgba(255,255,255,.05);border-radius:14px;padding:6px;width:fit-content;flex-wrap:wrap}
+.tab-btn{font-family:'Space Mono',monospace;font-size:12px;font-weight:700;padding:10px 20px;border-radius:10px;border:none;background:transparent;color:rgba(245,243,238,.45);cursor:pointer;transition:all .25s;letter-spacing:.03em;white-space:nowrap}
+.tab-btn:hover{color:rgba(245,243,238,.8)}
+.tab-btn.active{background:var(--accent2);color:#fff;box-shadow:0 4px 16px rgba(0,87,255,.4)}
+.tab-panels{margin-top:32px}
+.tab-panel{display:none;grid-template-columns:1fr 1.4fr;gap:48px;align-items:start}
+.tab-panel.active{display:grid}
+.tab-feat-list{display:flex;flex-direction:column;gap:6px}
+.tab-feat-item{display:flex;align-items:flex-start;gap:14px;padding:16px 18px;border-radius:12px;border:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.03);transition:all .2s;cursor:default}
+.tab-feat-item:hover{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12)}
+.tab-feat-icon{font-size:20px;flex-shrink:0;margin-top:1px}
+.tab-feat-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--paper);margin-bottom:4px}
+.tab-feat-desc{font-size:12px;color:rgba(245,243,238,.45);line-height:1.6}
+/* Mock UI panels */
+.mock-ui{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:16px;overflow:hidden;font-family:'Space Mono',monospace}
+.mock-titlebar{display:flex;align-items:center;gap:8px;padding:12px 16px;background:rgba(255,255,255,.05);border-bottom:1px solid rgba(255,255,255,.08)}
+.mock-dot{width:10px;height:10px;border-radius:50%}
+.mock-dot.r{background:#ff5f57}
+.mock-dot.y{background:#febc2e}
+.mock-dot.g{background:#28c840}
+.mock-tab-bar{display:flex;gap:2px;padding:8px 12px;background:rgba(255,255,255,.03);border-bottom:1px solid rgba(255,255,255,.06)}
+.mock-tab{font-size:10px;padding:5px 12px;border-radius:6px;color:rgba(245,243,238,.4);cursor:default}
+.mock-tab.active{background:rgba(0,87,255,.25);color:#6699ff}
+.mock-body{padding:16px}
+.mock-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;margin-bottom:4px;font-size:11px;color:rgba(245,243,238,.6)}
+.mock-row:hover{background:rgba(255,255,255,.04)}
+.mock-badge{padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700}
+.mock-badge.blue{background:rgba(0,87,255,.2);color:#6699ff}
+.mock-badge.green{background:rgba(0,229,160,.15);color:var(--accent3)}
+.mock-badge.orange{background:rgba(255,170,68,.15);color:#ffaa44}
+.mock-badge.red{background:rgba(255,77,28,.15);color:#ff8866}
+.mock-badge.gray{background:rgba(255,255,255,.08);color:rgba(245,243,238,.4)}
+.mock-input-area{background:rgba(0,87,255,.08);border:1px solid rgba(0,87,255,.25);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.mock-input-label{font-size:10px;color:rgba(0,87,255,.7);margin-bottom:6px;letter-spacing:.05em}
+.mock-input-text{font-size:12px;color:rgba(245,243,238,.8);line-height:1.6}
+.mock-sql-block{background:rgba(0,0,0,.3);border-radius:8px;padding:12px;font-size:11px;line-height:1.8;color:rgba(245,243,238,.6)}
+.sql-kw{color:#6699ff}
+.sql-fn{color:var(--accent3)}
+.sql-str{color:#ffaa44}
+.sql-cm{color:rgba(245,243,238,.3)}
+.mock-lineage{padding:16px;position:relative;min-height:180px}
+.lineage-node{position:absolute;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:6px 12px;font-size:10px;color:rgba(245,243,238,.7);white-space:nowrap}
+.lineage-arrow{position:absolute;color:rgba(0,87,255,.6);font-size:14px}
+.mock-dag{padding:16px;position:relative;min-height:200px}
+.dag-node{position:absolute;border-radius:8px;padding:6px 14px;font-size:10px;font-weight:700;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.dag-node.done{background:rgba(0,229,160,.15);border:1px solid rgba(0,229,160,.3);color:var(--accent3)}
+.dag-node.run{background:rgba(0,87,255,.2);border:1px solid rgba(0,87,255,.4);color:#6699ff}
+.dag-node.wait{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:rgba(245,243,238,.4)}
+.dag-node.fail{background:rgba(255,77,28,.15);border:1px solid rgba(255,77,28,.3);color:#ff8866}
+.dag-line{position:absolute;background:rgba(255,255,255,.12);height:1px}
+.mock-alert{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:8px;margin-bottom:6px;font-size:11px}
+.mock-alert.p0{background:rgba(255,77,28,.12);border:1px solid rgba(255,77,28,.25)}
+.mock-alert.p1{background:rgba(255,170,68,.1);border:1px solid rgba(255,170,68,.2)}
+.mock-alert.p2{background:rgba(0,87,255,.08);border:1px solid rgba(0,87,255,.15)}
+.mock-alert-badge{font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;flex-shrink:0;margin-top:1px}
+.mock-alert.p0 .mock-alert-badge{background:rgba(255,77,28,.3);color:#ff8866}
+.mock-alert.p1 .mock-alert-badge{background:rgba(255,170,68,.25);color:#ffaa44}
+.mock-alert.p2 .mock-alert-badge{background:rgba(0,87,255,.25);color:#6699ff}
+.mock-alert-text{color:rgba(245,243,238,.65);line-height:1.5}
+.mock-catalog-tree{padding:12px}
+.tree-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;font-size:11px;color:rgba(245,243,238,.6);cursor:default}
+.tree-item:hover{background:rgba(255,255,255,.04)}
+.tree-item.indent{padding-left:28px}
+.tree-item.indent2{padding-left:48px}
+.tree-icon{font-size:13px;flex-shrink:0}
+.quality-bar{height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:4px}
+.quality-fill{height:100%;border-radius:3px}
+.mock-kanban{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px}
+.kanban-col-title{font-size:10px;font-weight:700;color:rgba(245,243,238,.4);letter-spacing:.08em;margin-bottom:8px;padding:0 4px}
+.kanban-card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:10px;margin-bottom:6px;font-size:11px;color:rgba(245,243,238,.65);line-height:1.5}
+.kanban-card-tag{display:inline-block;padding:2px 7px;border-radius:4px;font-size:9px;font-weight:700;margin-top:6px}
+
+/* Skill market cards */
+.skill-market-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px}
+.skill-market-card{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:12px;transition:border-color .2s}
+.skill-market-card:hover{border-color:rgba(0,87,255,.4)}
+.skill-market-name{font-size:12px;font-weight:700;color:var(--paper);margin-bottom:4px}
+.skill-market-meta{font-size:10px;color:rgba(245,243,238,.35);margin-bottom:8px}
+.skill-market-tags{display:flex;gap:4px;flex-wrap:wrap}
+
+/* Workflow section */
+.workflow-section{padding:120px 60px;background:#fff}
+.workflow-steps{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin-top:60px;position:relative}
+.workflow-steps::before{content:'';position:absolute;top:32px;left:10%;right:10%;height:1px;background:linear-gradient(90deg,transparent,var(--border),var(--border),transparent)}
+.workflow-step{display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 16px;position:relative}
+.step-num{width:64px;height:64px;border-radius:50%;background:#fff;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:20px;position:relative;z-index:1;transition:border-color .3s,background .3s,color .3s}
+.workflow-step:hover .step-num{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.step-title{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;margin-bottom:8px;letter-spacing:-.3px}
+.step-desc{font-size:12px;color:var(--muted);line-height:1.6}
+
+/* Skill workshop section */
+.skill-section{padding:120px 60px;background:var(--paper)}
+.skill-demo{display:grid;grid-template-columns:1fr 1fr;gap:60px;margin-top:60px;align-items:center}
+.skill-demo-visual{background:var(--ink);border-radius:20px;padding:32px;position:relative;overflow:hidden}
+.skill-demo-visual::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 60% 60% at 80% 20%,rgba(0,87,255,.2) 0%,transparent 60%);pointer-events:none}
+.terminal-bar{display:flex;gap:6px;margin-bottom:20px}
+.terminal-dot{width:10px;height:10px;border-radius:50%}
+.terminal-dot:nth-child(1){background:#ff5f57}
+.terminal-dot:nth-child(2){background:#febc2e}
+.terminal-dot:nth-child(3){background:#28c840}
+.terminal-content{font-family:'Space Mono',monospace;font-size:12px;line-height:1.8;color:rgba(245,243,238,.7)}
+.t-comment{color:rgba(245,243,238,.3)}
+.t-key{color:#6699ff}
+.t-val{color:var(--accent3)}
+.t-str{color:#ffaa44}
+.t-accent{color:var(--accent)}
+.terminal-cursor{display:inline-block;width:8px;height:14px;background:var(--accent3);animation:blink 1s infinite;vertical-align:middle;margin-left:2px}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.skill-points{display:flex;flex-direction:column;gap:28px}
+.skill-point{display:flex;gap:20px;align-items:flex-start}
+.skill-point-icon{width:44px;height:44px;border-radius:12px;background:rgba(0,87,255,.08);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.skill-point-title{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;letter-spacing:-.3px;margin-bottom:6px}
+.skill-point-desc{font-size:14px;color:var(--muted);line-height:1.6}
+
+/* CTA */
+.cta-section{padding:120px 60px;background:var(--ink);text-align:center;position:relative;overflow:hidden}
+.cta-bg{position:absolute;inset:0;background:radial-gradient(ellipse 60% 80% at 50% 50%,rgba(0,87,255,.15) 0%,transparent 60%);pointer-events:none}
+.cta-title{font-family:'Syne',sans-serif;font-size:clamp(40px,5vw,72px);font-weight:800;letter-spacing:-3px;color:var(--paper);line-height:1;margin-bottom:24px;position:relative}
+.cta-title .accent{color:var(--accent3)}
+.cta-sub{font-size:18px;color:rgba(245,243,238,.5);max-width:500px;margin:0 auto 48px;line-height:1.6;font-weight:300}
+.cta-actions{display:flex;gap:16px;justify-content:center}
+.btn-cta-primary{background:var(--accent3);color:var(--ink);padding:18px 44px;border-radius:100px;font-size:16px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:10px;transition:transform .2s,box-shadow .2s;cursor:none}
+.btn-cta-primary:hover{transform:translateY(-3px);box-shadow:0 12px 40px rgba(0,229,160,.3)}
+.btn-cta-secondary{color:rgba(245,243,238,.7);padding:18px 44px;border-radius:100px;font-size:16px;font-weight:500;text-decoration:none;display:inline-flex;align-items:center;gap:10px;border:1px solid rgba(255,255,255,.15);transition:border-color .2s,color .2s;cursor:none}
+.btn-cta-secondary:hover{border-color:rgba(255,255,255,.4);color:var(--paper)}
+footer{background:var(--ink);border-top:1px solid rgba(255,255,255,.06);padding:40px 60px;display:flex;align-items:center;justify-content:space-between}
+.footer-logo{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;color:var(--paper);letter-spacing:-.5px}
+.footer-copy{font-size:12px;color:rgba(245,243,238,.3);font-family:'Space Mono',monospace}
+.footer-links{display:flex;gap:24px}
+.footer-links a{font-size:12px;color:rgba(245,243,238,.4);text-decoration:none;font-family:'Space Mono',monospace;transition:color .2s}
+.footer-links a:hover{color:var(--paper)}
+.reveal{opacity:0;transform:translateY(30px);transition:opacity .7s ease,transform .7s ease}
+.reveal.visible{opacity:1;transform:translateY(0)}
+@media(max-width:1100px){.hero-visual{display:none}.claws-grid{grid-template-columns:1fr}.tab-panel.active{grid-template-columns:1fr}.workflow-steps{grid-template-columns:1fr 1fr;gap:40px}.workflow-steps::before{display:none}.skill-demo{grid-template-columns:1fr}}
+@media(max-width:768px){nav{padding:16px 24px}.nav-links{display:none}.hero,.section,.devclaw-section,.skill-section,.workflow-section,.cta-section{padding:80px 24px}.hero-stats{flex-wrap:wrap;gap:32px}footer{flex-direction:column;gap:20px;text-align:center}}
+</style>
+</head>
+<body>
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- NAV -->
+<nav>
+  <a href="index.html" class="nav-logo">
+    <div class="claw-icon">🦞</div>
+    DataDreamClaw
+  </a>
+  <ul class="nav-links">
+    <li><a href="#claws">三大 Claw</a></li>
+    <li><a href="#devclaw">DevClaw</a></li>
+    <li><a href="#skill">Skill 工坊</a></li>
+    <li><a href="#workflow">开发流程</a></li>
+    <li><a href="platform.html" class="nav-cta">立即体验 →</a></li>
+  </ul>
+</nav>
+
+<!-- TICKER -->
+<div class="ticker-wrap" style="margin-top:72px">
+  <div class="ticker">
+    <span class="ticker-item">DevClaw 数据开发</span>
+    <span class="ticker-item">AnalysisClaw 数据分析</span>
+    <span class="ticker-item">MarketingClaw 数据营销</span>
+    <span class="ticker-item">Skill 工坊</span>
+    <span class="ticker-item">AI Agent 驱动</span>
+    <span class="ticker-item">业务方自助开发</span>
+    <span class="ticker-item">OpenClaw 原生</span>
+    <span class="ticker-item">DevClaw 数据开发</span>
+    <span class="ticker-item">AnalysisClaw 数据分析</span>
+    <span class="ticker-item">MarketingClaw 数据营销</span>
+    <span class="ticker-item">Skill 工坊</span>
+    <span class="ticker-item">AI Agent 驱动</span>
+    <span class="ticker-item">业务方自助开发</span>
+    <span class="ticker-item">OpenClaw 原生</span>
+  </div>
+</div>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+  <div class="hero-tag">OpenClaw 原生 · 数据开发新范式</div>
+  <h1 class="hero-title">让数据开发<br>回归<span class="accent-word">业务本质</span></h1>
+  <p class="hero-sub">DataDreamClaw 是首个基于 OpenClaw 模式的全链路数据智能平台。三大 Claw 协同，让每个业务方都能成为自己数据域的开发者。</p>
+  <div class="hero-actions">
+    <a href="platform.html" class="btn-primary">立即体验 →</a>
+    <a href="#claws" class="btn-secondary">了解三大 Claw</a>
+  </div>
+  <div class="hero-stats">
+    <div class="stat-item"><div class="stat-num">3<span>×</span></div><div class="stat-label">Claw 能力域</div></div>
+    <div class="stat-item"><div class="stat-num">80<span>%</span></div><div class="stat-label">开发门槛降低</div></div>
+    <div class="stat-item"><div class="stat-num">24<span>/7</span></div><div class="stat-label">Agent 常驻运维</div></div>
+    <div class="stat-item"><div class="stat-num">0<span>行</span></div><div class="stat-label">代码即可定义 Skill</div></div>
+  </div>
+  <div class="hero-visual">
+    <div class="floating-card card-1">
+      <div class="card-header"><div class="card-dot" style="background:#0057ff"></div><span class="card-title-text">SKILL WORKSHOP · DevClaw</span></div>
+      <div class="skill-list">
+        <span class="skill-tag blue">订单同步 Skill</span>
+        <span class="skill-tag green">数据质量检查</span>
+        <span class="skill-tag purple">GMV 指标计算</span>
+        <span class="skill-tag red">异常告警</span>
+        <span class="skill-tag blue">增量 ETL</span>
+      </div>
+    </div>
+    <div class="floating-card card-2">
+      <div class="card-header"><div class="card-dot" style="background:#00e5a0"></div><span class="card-title-text">AGENT STATUS · 运维中心</span></div>
+      <div style="display:flex;align-items:center;gap:8px;font-size:13px"><div class="status-dot"></div>DataAgent 正在巡检 · 12 个任务运行中</div>
+      <div class="progress-bar"><div class="progress-fill" style="background:linear-gradient(90deg,#0057ff,#00e5a0)"></div></div>
+    </div>
+    <div class="floating-card card-3">
+      <div class="card-header"><div class="card-dot" style="background:#ff4d1c"></div><span class="card-title-text">NATURAL LANGUAGE · 开发工作台</span></div>
+      <div style="font-size:13px;color:#666;line-height:1.6">💬 "帮我分析上周华南区 GMV 异常原因"<br><span style="color:#0057ff;font-family:'Space Mono',monospace;font-size:11px">→ 正在生成 SQL 并执行分析...</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- THREE CLAWS -->
+<section class="section" id="claws">
+  <div class="section-label">三大能力域</div>
+  <h2 class="section-title reveal">数据全链路，<br>三 Claw 协同</h2>
+  <p class="section-sub reveal">从数据生产到数据消费，DataDreamClaw 覆盖企业数据价值链的每一个环节。</p>
+  <div class="claws-grid reveal">
+    <div class="claw-card dev">
+      <div class="claw-number">01</div>
+      <div class="claw-icon-wrap">⚙️</div>
+      <div class="claw-name">DevClaw</div>
+      <p class="claw-desc">数据开发阶段。让业务方自主定义 Skill，Agent 驱动执行，从需求到数据上线全链路可观测。</p>
+      <ul class="claw-features">
+        <li>Skill 工坊 — 业务方自助定义开发能力</li>
+        <li>对话式开发工作台</li>
+        <li>数据资产中心 · 血缘 + 目录</li>
+        <li>智能运维中心 · 24/7 Agent 巡检</li>
+        <li>项目空间 · 需求到交付全追踪</li>
+      </ul>
+    </div>
+    <div class="claw-card analysis">
+      <div class="claw-number">02</div>
+      <div class="claw-icon-wrap">📊</div>
+      <div class="claw-name">AnalysisClaw</div>
+      <p class="claw-desc">数据分析阶段。自然语言驱动的智能分析，让每个业务人员都能深度洞察数据。</p>
+      <ul class="claw-features">
+        <li>对话式 BI · 自然语言提问即出图</li>
+        <li>智能指标体系 · 自动计算与预警</li>
+        <li>多维分析 · 下钻、对比、归因</li>
+        <li>分析报告自动生成与推送</li>
+      </ul>
+    </div>
+    <div class="claw-card marketing">
+      <div class="claw-number">03</div>
+      <div class="claw-icon-wrap">🎯</div>
+      <div class="claw-name">MarketingClaw</div>
+      <p class="claw-desc">数据营销阶段。基于数据资产的精准人群圈选与策略触达，让数据直接驱动业务增长。</p>
+      <ul class="claw-features">
+        <li>智能人群圈选 · 自然语言描述即可</li>
+        <li>策略 A/B 测试 · 自动归因分析</li>
+        <li>多渠道触达 · 统一营销编排</li>
+        <li>效果追踪 · 闭环数据反馈</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- DEVCLAW DEEP DIVE WITH TABS -->
+<section class="devclaw-section" id="devclaw">
+  <div class="devclaw-bg"></div>
+  <div class="section-label">DevClaw 深度解析</div>
+  <h2 class="section-title reveal">五大核心模块，<br>覆盖数据开发全生命周期</h2>
+  <p class="section-sub reveal">参考 Snowflake Cortex、Databricks、dbt、Airflow、DataHub 等业界最佳实践，结合 OpenClaw Agent 能力，重新定义数据开发体验。</p>
+
+  <div class="tab-nav reveal">
+    <button class="tab-btn active" onclick="switchTab('skill-workshop')">🧩 Skill 工坊</button>
+    <button class="tab-btn" onclick="switchTab('workbench')">🔧 开发工作台</button>
+    <button class="tab-btn" onclick="switchTab('assets')">🗂 数据资产中心</button>
+    <button class="tab-btn" onclick="switchTab('ops')">🚀 调度与运维</button>
+    <button class="tab-btn" onclick="switchTab('collab')">📋 项目协作</button>
+  </div>
+
+  <!-- TAB: Skill 工坊 -->
+  <div class="tab-panel active" id="tab-skill-workshop">
+    <div class="tab-feat-list">
+      <div class="tab-feat-item">
+        <div class="tab-feat-icon">💬</div>
+        <div>
+          <div class="tab-feat-title">自然语言定义 Skill</div>
+          <div class="tab-feat-desc">用一句话描述你的数据需求，AI 自动解析意图并生成结构化 Skill 配置，无需任何编码知识。支持多轮对话迭代修改。</div>
+        </div>
+      </div>
+      <div class="tab-feat-item">
+        <div class="tab-feat-icon">🧱</div>
+        <div>
+          <div class="tab-feat-title">四类 Skill 模板</div>
+          <div class="tab-feat-desc">数据同步 Skill（增量/全量）、数据加工 Skill（ETL/指标）、数据校验 Skill（质量规则）、数据发布 Skill（API 生成）。</div>
+        </div>
+      </div>
+      <div class="tab-feat-item">
+        <div class="tab-feat-icon">🔄</div>
+        <div>
+          <div class="tab-feat-title">版本管理全流程</div>
+          <div class="tab-feat-desc">草稿 → 测试 → 发布 → 归档，完整的状态流转。支持版本回滚，每次变更都有完整记录。</div>
+        </div>
+      </div>
+      <div class="tab-feat-item">
+        <div class="tab-feat-icon">🏪</div>
+        <div>
+          <div class="tab-feat-title">Skill 市场</div>
+          <div class="tab-feat-desc">成熟 Skill 一键发布到平台市场，其他团队订阅复用或 Fork 定制。数据能力像乐高积木一样可组合。</div>
+        </div>
+      </div>
+      <div class="tab-feat-item">
+        <div class="tab-feat-icon">🔒</div>
+        <div>
+          <div class="tab-feat-title">三级权限控制</div>
+          <div class="tab-feat-desc">私有（仅创建者）/ 团队共享 / 全平台开放。字段级数据脱敏，敏感数据自动保护。</div>
+        </div>
+      </div>
+    </div>
+    <div class="mock-ui">
+      <div class="mock-titlebar">
+        <div class="mock-dot r"></div><div class="mock-dot y"></div><div class="mock-dot g"></div>
+        <span style="font-size:11px;color:rgba(245,243,238,.4);margin-left:8px">Skill 工坊 · 我的空间</span>
+      </div>
+      <div class="mock-tab-bar">
+        <div class="mock-tab active">我的 Skill</div>
+        <div class="mock-tab">Skill 市场</div>
+        <div class="mock-tab">模板库</div>
+      </div>
+      <div class="mock-body">
+        <div class="mock-input-area">
+          <div class="mock-input-label">✨ AI 定义 Skill</div>
+          <div class="mock-input-text">"每天凌晨2点同步订单系统增量数据到数仓ODS层，华南区异常订单触发告警"</div>
+          <div style="margin-top:8px;display:flex;gap:6px">
+            <span class="mock-badge green">✓ 已解析意图</span>
+            <span class="mock-badge blue">生成配置中...</span>
+          </div>
+        </div>
+        <div class="skill-market-grid">
+          <div class="skill-market-card">
+            <div class="skill-market-name">order_sync_ods</div>
+            <div class="skill-market-meta">订单数据同步 · v2.1 · 已发布</div>
+            <div class="skill-market-tags"><span class="mock-badge green">运行中</span><span class="mock-badge blue">数据同步</span></div>
+          </div>
+          <div class="skill-market-card">
+            <div class="skill-market-name">gmv_daily_calc</div>
+            <div class="skill-market-meta">GMV 日报指标 · v1.3 · 已发布</div>
+            <div class="skill-market-tags"><span class="mock-badge green">运行中</span><span class="mock-badge orange">数据加工</span></div>
+          </div>
+          <div class="skill-market-card">
+            <div class="skill-market-name">user_quality_check</div>
+            <div class="skill-market-meta">用户数据质检 · v0.9 · 测试中</div>
+            <div class="skill-market-tags"><span class="mock-badge orange">测试中</span><span class="mock-badge red">数据校验</span></div>
+          </div>
+          <div class="skill-market-card">
+            <div class="skill-market-name">product_api_publish</div>
+            <div class="skill-market-meta">商品数据 API · v1.0 · 草稿</div>
+            <div class="skill-market-tags"><span class="mock-badge gray">草稿</span><span class="mock-badge blue">数据发布</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: 开发工作台 -->
+  <div class="tab-panel" id="tab-workbench">
+    <div class="tab-feat-list">
+      <div class="tab-feat-item">
+        <div class="tab-feat-icon">🤖</div>
+        <div>
+          <div class="tab-feat-title">对话式 SQL 开发</div>
+          <div class="tab-feat-desc">参考 Snowflake Cortex Copilot，用自然语言描述需求，AI 自动生成 SQL，并附带逻辑说明。支持多轮对话迭代修改。</div>
+        </div>
+      </div>
+      <div class="tab-feat-item">
+        <div class="tab-feat-icon">📎</div>
+        <div>
+          <div class="tab-feat-title">多模态输入</div>
+          <div class="tab-feat-desc">支持文字描述、截图上传（AI 反推逻辑）、Excel/CSV 上传（自动推断数据结构）三种输入方式。</div>
+        </div>
+      </div>
+      <div class="tab-feat-item">
+        <div class="tab-feat-icon">💡</div>
+        <div>
+          <div class="tab-feat-title">智能字段感知</div>
+          <div class="tab-feat-desc">输入表名自动联想字段，展示字段含义、类型、示例值。一键解释任意 SQL 片段的业务含义。</div>
+        </div>
+      </div>
+      <div class="tab-feat-item">
+        <div class="tab-feat-icon">⚡</div>
+        <div>
+          <div class="tab-feat-title">一键优化 SQL</div>
+          <div class="tab-feat-desc">AI 自动识别性能问题（全表扫描、笛卡尔积、重复子查询），给出优化建议并一键应用。</div>
+        </div>
+      </div>
+      <div class="tab-feat-item">
+        <div class="tab-feat-icon">🧪</div>
+        <div>
+          <div class="tab-feat-title">沙箱调试环境</div>
+          <div class="tab-feat-desc">隔离的沙箱环境，小数据量快速验证逻辑。调试结果可视化展示，支持与生产数据对比验证。</div>
+        </div>
+      </div>
+    </div>
+    <div class="mock-ui">
+      <div class="mock-titlebar">
+        <div class="mock-dot r"></div><div class="mock-dot y"></div><div class="mock-dot g"></div>
+        <span style="font-size:11px;color:rgba(245,243,238,.4);margin-left:8px">开发工作台 · gmv_daily_calc.sql</span>
+      </div>
+      <div class="mock-body" style="padding:14px">
+        <div class="mock-input-area" style="margin-bottom:10px">
+          <div class="mock-input-label">💬 对话式开发</div>
+          <div class="mock-input-text">"按渠道统计上周 GMV，重点看华南区，排除退款订单"</div>
+        </div>
+        <div class="mock-sql-block">
+          <div class="sql-cm">-- AI 生成 · 已优化 · 预计扫描 2.3GB</div>
+          <div><span class="sql-kw">SELECT</span></div>
+          <div>&nbsp;&nbsp;channel_name,</div>
+          <div>&nbsp;&nbsp;region,</div>
+          <div>&nbsp;&nbsp;<span class="sql-fn">SUM</span>(order_amount) <span class="sql-kw">AS</span> gmv,</div>
+          <div>&nbsp;&nbsp;<span class="sql-fn">COUNT</span>(DISTINCT order_id) <span class="sql-kw">AS</span> order_cnt</div>
+          <div><span class="sql-kw">FROM</span> dw.dwd_orders_detail</div>
+          <div><span class="sql-kw">WHERE</span> dt <span class="sql-kw">BETWEEN</span> <span class="sql-str">'2026-03-18'</span> <span class="sql-kw">AND</span> <span class="sql-str">'2026-03-24'</span></div>
+          <div>&nbsp;&nbsp;<span class="sql-kw">AND</span> region = <span class="sql-str">'华南'</span></div>
+          <div>&nbsp;&nbsp;<span class="sql-kw">AND</span> order_status != <span class="sql-str">'REFUNDED'</span></div>
+          <div><span class="sql-kw">GROUP BY</span> 1, 2</div>
+          <div><span class="sql-kw">ORDER BY</span> gmv <span class="sql-kw">DESC</span></div>
+        </div>
+        <div style="display:flex;gap:6px;margin-top:10px">
+          <span class="mock-badge green">✓ 语法正确</span>
+          <span class="mock-badge blue">沙箱运行</span>
+          <span class="mock-badge orange">一键解释</span>
+          <span class="mock-badge blue">性能优化</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: 数据资产中心 -->
+  <div class="tab-panel" id="tab-assets">
+    <div class="tab-feat-list">
+      <div class="tab-feat-item">
+        <div class="tab-feat-icon">📚</div>
+        <div>
+          <div class="tab-feat-title">统一数据目录</div>
+          <div class="tab-feat-desc">参考 DataHub/Alation，统一管理所有数据表、字段、指标。支持标签、分类、负责人、SLA 等元数据管理。</div>
+        </div>
+      </div>
+      <div class="tab-feat-item">
+        <div class="tab-feat-icon">🕸</div>
+        <div>
+          <div class="tab-feat-title">可视化数据血缘</div>
+          <div class="tab-feat-desc">参考 Databricks Unity Catalog，自动追踪数据从源头到消费的完整链路。字段级血缘，影响分析一键可见。</div>
+        </div>
+      </div>
+      <div class="tab-feat-item">
+        <div class="tab-feat-icon">📊</div>
+        <div>
+          <div class="tab-feat-title">数据质量评分</div>
+          <div class="tab-feat-desc">参考 dbt tests，自动检测空值率、重复率、格式异常、业务规则违反。每张表都有实时质量评分。</div>
+        </div>
+      </div>
+      <div class="tab-feat-item">
+        <div class="tab-feat-icon">📝</div>
+        <div>
+          <div class="tab-feat-title">AI 智能数据文档</div>
+          <div class="tab-feat-desc">AI 持续观察 SQL 使用模式，自动补全字段注释和表说明。文档随数据变化自动更新，永远不过时。</div>
+        </div>
+      </div>
+      <div class="tab-feat-item">
+        <div class="tab-feat-icon">🔍</div>
+        <div>
+          <div class="tab-feat-title">自然语言数据搜索</div>
+          <div class="tab-feat-desc">输入"上周华南区订单相关的表"，AI 理解语义并返回最相关的数据资产，告别手动翻文档。</div>
+        </div>
+      </div>
+    </div>
+    <div class="mock-ui">
+      <div class="mock-titlebar">
+        <div class="mock-dot r"></div><div class="mock-dot y"></div><div class="mock-dot g"></div>
+        <span style="font-size:11px;color:rgba(245,243,238,.4);margin-left:8px">数据资产中心 · 数据目录</span>
+      </div>
+      <div class="mock-tab-bar">
+        <div class="mock-tab active">数据目录</div>
+        <div class="mock-tab">血缘图谱</div>
+        <div class="mock-tab">质量看板</div>
+      </div>
+      <div class="mock-catalog-tree">
+        <div class="tree-item"><span class="tree-icon">🗄</span><span>数据仓库 · dw</span><span class="mock-badge blue" style="margin-left:auto">142 张表</span></div>
+        <div class="tree-item indent"><span class="tree-icon">📁</span><span>ODS 层</span><span class="mock-badge gray" style="margin-left:auto">38 张</span></div>
+        <div class="tree-item indent2"><span class="tree-icon">📋</span><span>ods_orders_inc</span><span class="mock-badge green" style="margin-left:auto">质量 96</span></div>
+        <div style="padding:0 8px 0 48px;margin-bottom:6px">
+          <div class="quality-bar"><div class="quality-fill" style="width:96%;background:linear-gradient(90deg,#00e5a0,#0057ff)"></div></div>
+        </div>
+        <div class="tree-item indent2"><span class="tree-icon">📋</span><span>ods_users_full</span><span class="mock-badge orange" style="margin-left:auto">质量 78</span></div>
+        <div style="padding:0 8px 0 48px;margin-bottom:6px">
+          <div class="quality-bar"><div class="quality-fill" style="width:78%;background:linear-gradient(90deg,#ffaa44,#ff4d1c)"></div></div>
+        </div>
+        <div class="tree-item indent"><span class="tree-icon">📁</span><span>DWD 层</span><span class="mock-badge gray" style="margin-left:auto">54 张</span></div>
+        <div class="tree-item indent"><span class="tree-icon">📁</span><span>ADS 层</span><span class="mock-badge gray" style="margin-left:auto">50 张</span></div>
+        <div style="margin-top:10px;padding:8px;background:rgba(0,87,255,.08);border-radius:8px;font-size:10px;color:rgba(245,243,238,.5)">
+          🔍 搜索："华南区订单相关的表" → 找到 7 个相关资产
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: 调度与运维 -->
+  <div class="tab-panel" id="tab-ops">
+    <div class="tab-feat-list">
+      <div class="tab-feat-item">
+        <div class="tab-feat-icon">🔀</div>
+        <div>
+          <div class="tab-feat-title">可视化 DAG 编排</div>
+          <div class="tab-feat-desc">参考 Apache Airflow，拖拽式配置任务依赖关系。支持跨业务域任务依赖，DAG 版本管理，一键回滚。</div>
+        </div>
+      </div>
+      <div class="tab-feat-item">
+        <div class="tab-feat-icon">⏰</div>
+        <div>
+          <div class="tab-feat-title">多种触发策略</div>
+          <div class="tab-feat-desc">定时调度（Cron）、事件触发（数据到达/文件落地）、依赖触发（上游完成）、手动触发，灵活组合。</div>
+        </div>
+      </div>
+      <div class="tab-feat-item">
+        <div class="tab-feat-icon">🚨</div>
+        <div>
+          <div class="tab-feat-title">智能告警分级</div>
+          <div class="tab-feat-desc">P0（核心链路断流）立即推送+自动重试；P1（延迟/数据量异常）推送告警；P2（非核心失败）日报汇总。告警收敛，避免风暴。</div>
+        </div>
+      </div>
+      <div class="tab-feat-item">
+        <div class="tab-feat-icon">🔬</div>
+        <div>
+          <div class="tab-feat-title">AI 根因分析</div>
+          <div class="tab-feat-desc">任务失败时 AI 自动分析原因（网络抖动/数据异常/资源不足），给出修复建议，常见问题自动修复。</div>
+        </div>
+      </div>
+      <div class="tab-feat-item">
+        <div class="tab-feat-icon">💰</div>
+        <div>
+          <div class="tab-feat-title">资源监控与成本归因</div>
+          <div class="tab-feat-desc">按业务域、按 Skill 维度统计计算/存储资源消耗。超限预警，支持自动扩缩容策略配置。</div>
+        </div>
+      </div>
+    </div>
+    <div class="mock-ui">
+      <div class="mock-titlebar">
+        <div class="mock-dot r"></div><div class="mock-dot y"></div><div class="mock-dot g"></div>
+        <span style="font-size:11px;color:rgba(245,243,238,.4);margin-left:8px">运维中心 · DAG 监控</span>
+      </div>
+      <div class="mock-dag">
+        <!-- DAG nodes -->
+        <div class="dag-node done" style="left:10px;top:20px"><span>✓</span>ods_sync</div>
+        <div class="dag-node done" style="left:10px;top:80px"><span>✓</span>user_sync</div>
+        <div class="dag-node run" style="left:160px;top:50px"><span style="animation:pulse 1s infinite;display:inline-block">●</span>dwd_clean</div>
+        <div class="dag-node wait" style="left:310px;top:30px">ads_gmv</div>
+        <div class="dag-node wait" style="left:310px;top:80px">ads_user</div>
+        <div class="dag-node fail" style="left:160px;top:130px"><span>✗</span>quality_check</div>
+        <!-- Lines -->
+        <div class="dag-line" style="left:110px;top:35px;width:50px"></div>
+        <div class="dag-line" style="left:110px;top:95px;width:50px"></div>
+        <div class="dag-line" style="left:260px;top:65px;width:50px"></div>
+        <div class="dag-line" style="left:260px;top:65px;width:50px;transform:rotate(15deg);transform-origin:left"></div>
+      </div>
+      <div style="padding:0 12px 12px">
+        <div class="mock-alert p0">
+          <span class="mock-alert-badge">P0</span>
+          <div class="mock-alert-text">quality_check 失败 · 空值率超阈值 (23% > 5%) · <span style="color:#ff8866">AI 正在分析根因...</span></div>
+        </div>
+        <div class="mock-alert p1">
+          <span class="mock-alert-badge">P1</span>
+          <div class="mock-alert-text">dwd_clean 延迟 18min · 上游数据量增加 340% · 已自动扩容</div>
+        </div>
+        <div class="mock-alert p2">
+          <span class="mock-alert-badge">P2</span>
+          <div class="mock-alert-text">ads_report 昨日执行耗时 +12% · 建议优化 SQL</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: 项目协作 -->
+  <div class="tab-panel" id="tab-collab">
+    <div class="tab-feat-list">
+      <div class="tab-feat-item">
+        <div class="tab-feat-icon">📌</div>
+        <div>
+          <div class="tab-feat-title">智能需求管理</div>
+          <div class="tab-feat-desc">业务方用自然语言提交需求，AI 自动结构化解析为开发任务，拆解子任务，估算工期，分配负责人。</div>
+        </div>
+      </div>
+      <div class="tab-feat-item">
+        <div class="tab-feat-icon">👁</div>
+        <div>
+          <div class="tab-feat-title">AI 辅助 Code Review</div>
+          <div class="tab-feat-desc">参考 GitHub Copilot，自动检查逻辑合理性、命名规范、性能问题、数据安全风险，给出改进建议。</div>
+        </div>
+      </div>
+      <div class="tab-feat-item">
+        <div class="tab-feat-icon">🚦</div>
+        <div>
+          <div class="tab-feat-title">多环境发布流水线</div>
+          <div class="tab-feat-desc">开发 → 测试 → 预发 → 生产，每个环节都有卡点检查。数据质量检查通过才允许晋级，杜绝脏数据上线。</div>
+        </div>
+      </div>
+      <div class="tab-feat-item">
+        <div class="tab-feat-icon">🧠</div>
+        <div>
+          <div class="tab-feat-title">知识库自动沉淀</div>
+          <div class="tab-feat-desc">开发过程中的决策、讨论、踩坑记录自动沉淀为团队知识库。新成员通过 AI 快速了解项目背景和历史决策。</div>
+        </div>
+      </div>
+      <div class="tab-feat-item">
+        <div class="tab-feat-icon">📈</div>
+        <div>
+          <div class="tab-feat-title">项目健康度报告</div>
+          <div class="tab-feat-desc">定期生成项目健康度报告，包含任务完成率、数据质量趋势、资源消耗、技术债务等多维度指标。</div>
+        </div>
+      </div>
+    </div>
+    <div class="mock-ui">
+      <div class="mock-titlebar">
+        <div class="mock-dot r"></div><div class="mock-dot y"></div><div class="mock-dot g"></div>
+        <span style="font-size:11px;color:rgba(245,243,238,.4);margin-left:8px">项目协作 · 华南数据域</span>
+      </div>
+      <div class="mock-kanban">
+        <div>
+          <div class="kanban-col-title">📥 待开发</div>
+          <div class="kanban-card">
+            用户行为漏斗分析 Skill
+            <div><span class="kanban-card-tag" style="background:rgba(124,58,237,.2);color:#aa88ff">分析需求</span></div>
+          </div>
+          <div class="kanban-card">
+            商品库存预警数据接入
+            <div><span class="kanban-card-tag" style="background:rgba(0,87,255,.2);color:#6699ff">数据同步</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="kanban-col-title">⚙️ 开发中</div>
+          <div class="kanban-card">
+            GMV 实时大屏数据
+            <div style="margin-top:4px;font-size:10px;color:rgba(245,243,238,.3)">Review 中 · AI 已检查</div>
+            <div><span class="kanban-card-tag" style="background:rgba(255,170,68,.2);color:#ffaa44">数据加工</span></div>
+          </div>
+          <div class="kanban-card">
+            退款率异常告警规则
+            <div style="margin-top:4px;font-size:10px;color:rgba(245,243,238,.3)">测试环境验证中</div>
+            <div><span class="kanban-card-tag" style="background:rgba(255,77,28,.2);color:#ff8866">数据校验</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="kanban-col-title">✅ 已上线</div>
+          <div class="kanban-card">
+            订单增量同步 v2.1
+            <div style="margin-top:4px;font-size:10px;color:rgba(0,229,160,.5)">运行稳定 · 7天</div>
+            <div><span class="kanban-card-tag" style="background:rgba(0,229,160,.15);color:var(--accent3)">数据同步</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SKILL WORKSHOP DETAIL -->
+<section class="skill-section" id="skill">
+  <div class="section-label">Skill 工坊</div>
+  <h2 class="section-title reveal">用自然语言，<br>定义数据能力</h2>
+  <p class="section-sub reveal">不需要写代码，不需要等中台排期。业务方直接描述需求，AI 帮你把想法变成可运行的数据 Skill。</p>
+  <div class="skill-demo">
+    <div class="skill-demo-visual reveal">
+      <div class="terminal-bar">
+        <div class="terminal-dot"></div><div class="terminal-dot"></div><div class="terminal-dot"></div>
+      </div>
+      <div class="terminal-content">
+        <div class="t-comment"># 业务方自然语言输入</div>
+        <div style="margin:12px 0"><span class="t-accent">user</span><span style="color:rgba(245,243,238,.4)"> → </span><span class="t-str">"每天同步订单系统增量数据到数仓 ODS 层，重点关注华南区异常订单"</span></div>
+        <div class="t-comment"># AI 自动生成 Skill 配置</div>
+        <div style="margin:12px 0;line-height:2">
+          <span class="t-key">skill_name</span>: <span class="t-val">"order_sync_ods"</span><br>
+          <span class="t-key">trigger</span>: <span class="t-val">cron("0 2 * * *")</span><br>
+          <span class="t-key">source</span>: <span class="t-val">order_system.orders</span><br>
+          <span class="t-key">target</span>: <span class="t-val">dw.ods_orders_inc</span><br>
+          <span class="t-key">mode</span>: <span class="t-val">incremental</span><br>
+          <span class="t-key">alert_rule</span>: <span class="t-val">region == "华南" AND status == "异常"</span>
+        </div>
+        <div class="t-comment"># 一键发布，Agent 接管运行</div>
+        <div style="margin-top:12px"><span class="t-accent">✓</span> <span class="t-val">Skill 已发布</span> · <span style="color:rgba(245,243,238,.4)">Agent 开始监控</span><span class="terminal-cursor"></span></div>
+      </div>
+    </div>
+    <div class="skill-points">
+      <div class="skill-point reveal">
+        <div class="skill-point-icon">💬</div>
+        <div>
+          <div class="skill-point-title">自然语言即定义</div>
+          <p class="skill-point-desc">用说话的方式描述你的数据需求，AI 自动解析意图并生成结构化 Skill 配置，无需任何编码知识。</p>
+        </div>
+      </div>
+      <div class="skill-point reveal">
+        <div class="skill-point-icon">🏪</div>
+        <div>
+          <div class="skill-point-title">Skill 市场，能力可复用</div>
+          <p class="skill-point-desc">成熟的 Skill 可发布到平台市场，其他团队一键订阅复用。数据能力像乐高积木一样可组合。</p>
+        </div>
+      </div>
+      <div class="skill-point reveal">
+        <div class="skill-point-icon">🤖</div>
+        <div>
+          <div class="skill-point-title">Agent 接管，全程自动</div>
+          <p class="skill-point-desc">Skill 发布后，Agent 自动接管调度、监控、告警。异常时主动找你，而不是等你来发现问题。</p>
+        </div>
+      </div>
+      <div class="skill-point reveal">
+        <div class="skill-point-icon">🔒</div>
+        <div>
+          <div class="skill-point-title">权限分层，安全可控</div>
+          <p class="skill-point-desc">平台级、域级、Skill 级三层权限控制。字段级数据脱敏，敏感数据自动保护。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WORKFLOW -->
+<section class="workflow-section" id="workflow">
+  <div class="section-label">业务方自助开发流程</div>
+  <h2 class="section-title reveal">从想法到上线，<br>5 步搞定</h2>
+  <div class="workflow-steps">
+    <div class="workflow-step reveal">
+      <div class="step-num">01</div>
+      <div class="step-title">进入 DevClaw 空间</div>
+      <p class="step-desc">业务方登录自己的专属 DevClaw 空间，管理本域所有数据能力</p>
+    </div>
+    <div class="workflow-step reveal">
+      <div class="step-num">02</div>
+      <div class="step-title">Skill 工坊定义需求</div>
+      <p class="step-desc">用自然语言描述数据需求，AI 辅助生成 Skill 配置和开发代码</p>
+    </div>
+    <div class="workflow-step reveal">
+      <div class="step-num">03</div>
+      <div class="step-title">工作台调试验证</div>
+      <p class="step-desc">在沙箱环境中快速验证逻辑，AI 实时解释代码含义并优化</p>
+    </div>
+    <div class="workflow-step reveal">
+      <div class="step-num">04</div>
+      <div class="step-title">Review 发布上线</div>
+      <p class="step-desc">AI 辅助 Review，数据质量检查通过后一键发布到生产环境</p>
+    </div>
+    <div class="workflow-step reveal">
+      <div class="step-num">05</div>
+      <div class="step-title">Agent 自动运维</div>
+      <p class="step-desc">Agent 24/7 监控运行，异常主动告警并辅助修复，无需人工值守</p>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section" id="cta">
+  <div class="cta-bg"></div>
+  <h2 class="cta-title reveal">准备好重新定义<br><span class="accent">数据开发</span>了吗？</h2>
+  <p class="cta-sub reveal">现在就开始体验 Skill 工坊，让每个业务方都能成为自己数据域的开发者。</p>
+  <div class="cta-actions reveal">
+    <a href="platform.html" class="btn-cta-primary">立即体验 →</a>
+    <a href="#skill" class="btn-cta-secondary">了解 Skill 工坊</a>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-logo">🦞 DataDreamClaw</div>
+  <div class="footer-links">
+    <a href="#">产品文档</a>
+    <a href="#">开发者 API</a>
+    <a href="#">关于我们</a>
+    <a href="#">联系我们</a>
+  </div>
+  <div class="footer-copy">© 2026 DataDreamClaw · Powered by OpenClaw</div>
+</footer>
+
+<script>
+const cursor=document.getElementById('cursor'),cursorRing=document.getElementById('cursorRing');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cursor.style.left=mx+'px';cursor.style.top=my+'px'});
+(function animRing(){rx+=(mx-rx)*.12;ry+=(my-ry)*.12;cursorRing.style.left=rx+'px';cursorRing.style.top=ry+'px';requestAnimationFrame(animRing)})();
+document.querySelectorAll('a,button').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{cursor.style.width='20px';cursor.style.height='20px';cursorRing.style.width='60px';cursorRing.style.height='60px'});
+  el.addEventListener('mouseleave',()=>{cursor.style.width='12px';cursor.style.height='12px';cursorRing.style.width='40px';cursorRing.style.height='40px'});
+});
+const reveals=document.querySelectorAll('.reveal');
+const obs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');obs.unobserve(e.target)}})},{threshold:.1,rootMargin:'0px 0px -60px 0px'});
+reveals.forEach(el=>obs.observe(el));
+document.querySelectorAll('.workflow-steps').forEach(g=>{g.querySelectorAll('.reveal').forEach((el,i)=>{el.style.transitionDelay=(i*.08)+'s'})});
+document.querySelectorAll('a[href^="#"]').forEach(a=>{a.addEventListener('click',function(e){e.preventDefault();const t=document.querySelector(this.getAttribute('href'));if(t)t.scrollIntoView({behavior:'smooth',block:'start'})})});
+const nav=document.querySelector('nav');
+window.addEventListener('scroll',()=>{nav.style.boxShadow=window.scrollY>50?'0 4px 30px rgba(0,0,0,.08)':'none'});
+
+function switchTab(id){
+  document.querySelectorAll('.tab-btn').forEach((btn,i)=>{
+    const ids=['skill-workshop','workbench','assets','ops','collab'];
+    btn.classList.toggle('active',ids[i]===id);
+  });
+  document.querySelectorAll('.tab-panel').forEach(p=>{
+    p.classList.toggle('active',p.id==='tab-'+id);
+  });
+}
+</script>
+</body>
+</html>

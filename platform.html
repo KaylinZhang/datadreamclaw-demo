@@ -1,0 +1,1968 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DataDreamClaw — 平台工作台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Space+Mono:wght@400;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0a0a0f;--paper:#f5f3ee;--accent:#ff4d1c;--accent2:#0057ff;--accent3:#00e5a0;
+  --bg:#13131c;--bg2:#1c1c2a;--bg3:#242436;--bg4:#2e2e44;
+  --border:rgba(255,255,255,.07);--border2:rgba(255,255,255,.12);
+  --text:#e2e2f0;--text2:#9090b0;--text3:#5a5a7a;
+  --dev:#0057ff;--analysis:#7c3aed;--marketing:#ff4d1c;
+  --success:#00e5a0;--warn:#ffaa44;--error:#ff6666;--info:#0099ff;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:'Noto Sans SC',sans-serif;background:var(--bg);color:var(--text)}
+
+/* ── LAYOUT ── */
+.app{display:flex;flex-direction:column;height:100vh}
+.topbar{height:56px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:16px;flex-shrink:0;z-index:50}
+.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:17px;letter-spacing:-.5px;display:flex;align-items:center;gap:8px;color:var(--text)}
+.logo-icon{width:26px;height:26px;background:var(--accent2);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px}
+.topbar-claw-tabs{display:flex;gap:2px;margin-left:24px}
+.claw-tab{display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;border:none;background:transparent;color:var(--text2);font-family:'Space Mono',monospace}
+.claw-tab:hover{background:rgba(255,255,255,.05);color:var(--text)}
+.claw-tab.active{color:#fff}
+.claw-tab.dev.active{background:rgba(0,87,255,.2);color:#6699ff}
+.claw-tab.analysis.active{background:rgba(124,58,237,.2);color:#bb99ff}
+.claw-tab.marketing.active{background:rgba(255,77,28,.2);color:#ff9977}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.topbar-btn{padding:6px 14px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid var(--border2);background:transparent;color:var(--text2);font-family:'Space Mono',monospace;transition:all .2s}
+.topbar-btn:hover{background:rgba(255,255,255,.06);color:var(--text)}
+.topbar-btn.primary{background:var(--accent2);border-color:var(--accent2);color:#fff}
+.topbar-btn.primary:hover{background:#0047dd}
+.avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--accent2),var(--accent3));display:flex;align-items:center;justify-content:center;font-size:13px;cursor:pointer}
+
+.workspace{display:flex;flex:1;overflow:hidden}
+
+/* ── SIDEBAR ── */
+.sidebar{width:220px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto}
+.sidebar-group{padding:12px 0;border-bottom:1px solid var(--border)}
+.sidebar-group-label{font-size:10px;font-family:'Space Mono',monospace;font-weight:700;letter-spacing:.1em;color:var(--text3);padding:0 14px;margin-bottom:6px;text-transform:uppercase}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 14px;margin:0 6px;border-radius:8px;font-size:13px;color:var(--text2);cursor:pointer;transition:all .15s;user-select:none}
+.nav-item:hover{background:rgba(255,255,255,.04);color:var(--text)}
+.nav-item.active{background:rgba(0,87,255,.12);color:#6699ff;font-weight:600}
+.nav-item-icon{font-size:15px;flex-shrink:0;width:20px;text-align:center}
+.nav-item-badge{margin-left:auto;font-size:10px;font-family:'Space Mono',monospace;background:rgba(255,77,28,.2);color:#ff8866;padding:1px 6px;border-radius:4px}
+.nav-item-badge.green{background:rgba(0,229,160,.15);color:var(--success)}
+
+/* ── MAIN CONTENT ── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.view{display:none;flex:1;flex-direction:column;overflow:hidden}
+.view.active{display:flex}
+
+/* ── AGENT CHAT PANEL (DevClaw main) ── */
+.devclaw-layout{display:flex;flex:1;overflow:hidden}
+.agent-panel{width:380px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+.agent-header{padding:16px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.agent-status{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--success);font-family:'Space Mono',monospace}
+.agent-status::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--success);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.agent-title{font-family:'Syne',sans-serif;font-size:15px;font-weight:700}
+.agent-messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.msg{display:flex;flex-direction:column;gap:4px;max-width:100%}
+.msg-role{font-size:10px;font-family:'Space Mono',monospace;font-weight:700;letter-spacing:.05em;color:var(--text3);margin-bottom:2px}
+.msg-bubble{padding:10px 14px;border-radius:10px;font-size:13px;line-height:1.6}
+.msg.user .msg-bubble{background:rgba(0,87,255,.15);border:1px solid rgba(0,87,255,.2);color:var(--text);align-self:flex-end;border-radius:10px 10px 2px 10px}
+.msg.user{align-items:flex-end}
+.msg.agent .msg-bubble{background:var(--bg3);border:1px solid var(--border);color:var(--text)}
+.msg.tool .msg-bubble{background:rgba(0,229,160,.06);border:1px solid rgba(0,229,160,.15);font-family:'Space Mono',monospace;font-size:11px;color:var(--text2)}
+.msg.tool .msg-role{color:var(--success)}
+.tool-call{display:flex;align-items:flex-start;gap:8px}
+.tool-icon{font-size:14px;flex-shrink:0;margin-top:1px}
+.tool-name{color:var(--success);font-weight:700}
+.tool-args{color:var(--text3);margin-top:2px;font-size:10px}
+.tool-result{margin-top:6px;padding:8px;background:rgba(0,0,0,.2);border-radius:6px;font-size:10px;color:var(--text2)}
+.thinking-dots{display:inline-flex;gap:3px;align-items:center}
+.thinking-dots span{width:5px;height:5px;border-radius:50%;background:var(--text3);animation:dot-bounce .8s infinite}
+.thinking-dots span:nth-child(2){animation-delay:.15s}
+.thinking-dots span:nth-child(3){animation-delay:.3s}
+@keyframes dot-bounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-5px)}}
+.agent-input-area{padding:14px;border-top:1px solid var(--border)}
+.agent-input-wrap{display:flex;gap:8px;align-items:flex-end;background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:10px 12px;transition:border-color .2s}
+.agent-input-wrap:focus-within{border-color:rgba(0,87,255,.4)}
+.agent-input{flex:1;background:none;border:none;outline:none;color:var(--text);font-size:13px;font-family:'Noto Sans SC',sans-serif;resize:none;max-height:100px;line-height:1.5}
+.agent-input::placeholder{color:var(--text3)}
+.agent-send{width:30px;height:30px;border-radius:7px;background:var(--accent2);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;transition:background .2s}
+.agent-send:hover{background:#0047dd}
+.agent-suggestions{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.suggestion-chip{padding:5px 10px;border-radius:6px;font-size:11px;background:rgba(255,255,255,.05);border:1px solid var(--border);color:var(--text2);cursor:pointer;transition:all .2s;font-family:'Space Mono',monospace}
+.suggestion-chip:hover{background:rgba(0,87,255,.1);border-color:rgba(0,87,255,.3);color:#6699ff}
+
+/* ── RIGHT PANEL (DevClaw sub-views) ── */
+.right-panel{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.right-tabs{display:flex;gap:0;border-bottom:1px solid var(--border);background:var(--bg2);flex-shrink:0}
+.right-tab{padding:12px 18px;font-size:12px;font-weight:600;color:var(--text2);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;font-family:'Space Mono',monospace;white-space:nowrap}
+.right-tab:hover{color:var(--text)}
+.right-tab.active{color:#6699ff;border-bottom-color:#6699ff}
+.right-content{flex:1;overflow-y:auto;padding:20px}
+
+/* ── SKILL WORKSHOP ── */
+.skill-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.skill-card{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:16px;transition:all .2s;cursor:pointer}
+.skill-card:hover{border-color:rgba(0,87,255,.3);box-shadow:0 4px 20px rgba(0,87,255,.1)}
+.skill-card-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px}
+.skill-card-name{font-family:'Space Mono',monospace;font-size:13px;font-weight:700;color:var(--text)}
+.skill-card-type{font-size:10px;font-weight:700;padding:2px 7px;border-radius:4px;font-family:'Space Mono',monospace}
+.type-sync{background:rgba(0,87,255,.15);color:#6699ff}
+.type-etl{background:rgba(124,58,237,.15);color:#bb99ff}
+.type-check{background:rgba(255,170,68,.15);color:#ffaa44}
+.type-api{background:rgba(0,229,160,.15);color:var(--success)}
+.skill-card-desc{font-size:12px;color:var(--text2);line-height:1.6;margin-bottom:12px}
+.skill-card-meta{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--text3);font-family:'Space Mono',monospace}
+.skill-status{display:flex;align-items:center;gap:5px}
+.skill-status-dot{width:6px;height:6px;border-radius:50%}
+.skill-status-dot.running{background:var(--success);animation:pulse 2s infinite}
+.skill-status-dot.draft{background:var(--text3)}
+.skill-status-dot.testing{background:var(--warn)}
+.skill-status-dot.error{background:var(--error)}
+.skill-card-tools{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.tool-chip{font-size:10px;padding:2px 7px;border-radius:4px;background:rgba(255,255,255,.05);color:var(--text3);font-family:'Space Mono',monospace}
+
+/* ── WORKBENCH ── */
+.workbench-layout{display:grid;grid-template-columns:1fr 1fr;gap:0;height:100%;overflow:hidden}
+.editor-pane{border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.editor-toolbar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--bg2)}
+.editor-toolbar-title{font-size:12px;font-family:'Space Mono',monospace;color:var(--text2)}
+.editor-body{flex:1;overflow-y:auto;padding:16px}
+.code-block{background:rgba(0,0,0,.3);border-radius:8px;padding:14px;font-family:'Space Mono',monospace;font-size:12px;line-height:1.8;color:var(--text2);overflow-x:auto}
+.kw{color:#6699ff}.fn{color:var(--success)}.str{color:#ffaa44}.cm{color:var(--text3)}.op{color:#ff9977}
+.result-pane{display:flex;flex-direction:column;overflow:hidden}
+.result-toolbar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--bg2)}
+.result-body{flex:1;overflow-y:auto;padding:16px}
+.result-table{width:100%;border-collapse:collapse;font-size:12px;font-family:'Space Mono',monospace}
+.result-table th{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);color:var(--text3);font-size:11px;letter-spacing:.05em}
+.result-table td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.03)}
+.result-table tr:hover{background:rgba(255,255,255,.02)}
+.result-table td:nth-child(3){color:var(--success);font-weight:700}
+.ai-suggestion{background:rgba(0,87,255,.06);border:1px solid rgba(0,87,255,.15);border-radius:8px;padding:12px;margin-bottom:12px}
+.ai-suggestion-title{font-size:11px;font-weight:700;color:#6699ff;font-family:'Space Mono',monospace;margin-bottom:6px}
+.ai-suggestion-text{font-size:12px;color:var(--text2);line-height:1.6}
+
+/* ── ASSETS ── */
+.assets-layout{display:grid;grid-template-columns:240px 1fr;gap:0;height:100%;overflow:hidden}
+.assets-tree{border-right:1px solid var(--border);overflow-y:auto;padding:12px}
+.tree-node{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;font-size:12px;color:var(--text2);cursor:pointer;transition:all .15s}
+.tree-node:hover{background:rgba(255,255,255,.04);color:var(--text)}
+.tree-node.active{background:rgba(0,87,255,.1);color:#6699ff}
+.tree-node.indent1{padding-left:24px}
+.tree-node.indent2{padding-left:40px}
+.tree-icon{font-size:13px;flex-shrink:0}
+.tree-badge{margin-left:auto;font-size:10px;font-family:'Space Mono',monospace;color:var(--text3)}
+.assets-detail{overflow-y:auto;padding:20px}
+.lineage-canvas{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:20px;position:relative;height:220px;overflow:hidden;margin-bottom:20px}
+.lineage-node{position:absolute;background:var(--bg4);border:1px solid var(--border2);border-radius:8px;padding:6px 12px;font-size:11px;font-family:'Space Mono',monospace;color:var(--text);white-space:nowrap;cursor:pointer;transition:border-color .2s}
+.lineage-node:hover{border-color:rgba(0,87,255,.5)}
+.lineage-node.source{border-color:rgba(0,229,160,.3);color:var(--success)}
+.lineage-node.target{border-color:rgba(0,87,255,.3);color:#6699ff}
+.lineage-node.current{border-color:rgba(255,170,68,.4);color:#ffaa44;background:rgba(255,170,68,.06)}
+.lineage-arrow{position:absolute;color:var(--text3);font-size:12px;pointer-events:none}
+.quality-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+.quality-label{font-size:12px;color:var(--text2);width:160px;flex-shrink:0}
+.quality-bar-wrap{flex:1;height:6px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden}
+.quality-bar-fill{height:100%;border-radius:3px}
+.quality-score{font-size:12px;font-family:'Space Mono',monospace;font-weight:700;width:40px;text-align:right;flex-shrink:0}
+
+/* ── OPS / DAG ── */
+.ops-layout{display:grid;grid-template-columns:1fr 340px;gap:0;height:100%;overflow:hidden}
+.dag-pane{border-right:1px solid var(--border);overflow-y:auto;padding:20px}
+.dag-canvas{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:24px;position:relative;height:280px;overflow:hidden;margin-bottom:20px}
+.dag-node{position:absolute;border-radius:8px;padding:7px 14px;font-size:11px;font-family:'Space Mono',monospace;font-weight:700;display:flex;align-items:center;gap:6px;cursor:pointer;transition:all .2s;white-space:nowrap}
+.dag-node:hover{transform:translateY(-2px)}
+.dag-node.done{background:rgba(0,229,160,.12);border:1px solid rgba(0,229,160,.3);color:var(--success)}
+.dag-node.running{background:rgba(0,87,255,.15);border:1px solid rgba(0,87,255,.35);color:#6699ff}
+.dag-node.waiting{background:rgba(255,255,255,.04);border:1px solid var(--border);color:var(--text3)}
+.dag-node.failed{background:rgba(255,102,102,.1);border:1px solid rgba(255,102,102,.3);color:var(--error)}
+.dag-node.skipped{background:rgba(255,170,68,.08);border:1px solid rgba(255,170,68,.2);color:var(--warn)}
+.dag-edge{position:absolute;background:var(--border2);height:1px;transform-origin:left center}
+.dag-edge.active{background:rgba(0,87,255,.4)}
+.dag-edge.done{background:rgba(0,229,160,.3)}
+.run-dot{width:7px;height:7px;border-radius:50%;background:#6699ff;animation:pulse 1s infinite;flex-shrink:0}
+.alerts-pane{overflow-y:auto;padding:16px;background:var(--bg2)}
+.alerts-title{font-size:12px;font-family:'Space Mono',monospace;font-weight:700;color:var(--text2);margin-bottom:12px;letter-spacing:.05em}
+.alert-item{border-radius:8px;padding:12px;margin-bottom:8px;cursor:pointer;transition:opacity .2s}
+.alert-item:hover{opacity:.85}
+.alert-item.p0{background:rgba(255,102,102,.08);border:1px solid rgba(255,102,102,.2)}
+.alert-item.p1{background:rgba(255,170,68,.07);border:1px solid rgba(255,170,68,.18)}
+.alert-item.p2{background:rgba(0,87,255,.06);border:1px solid rgba(0,87,255,.15)}
+.alert-header{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.alert-badge{font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;font-family:'Space Mono',monospace}
+.alert-item.p0 .alert-badge{background:rgba(255,102,102,.25);color:var(--error)}
+.alert-item.p1 .alert-badge{background:rgba(255,170,68,.2);color:var(--warn)}
+.alert-item.p2 .alert-badge{background:rgba(0,87,255,.2);color:#6699ff}
+.alert-title{font-size:12px;font-weight:600;color:var(--text)}
+.alert-desc{font-size:11px;color:var(--text2);line-height:1.5}
+.alert-ai{font-size:11px;color:var(--success);margin-top:4px;font-family:'Space Mono',monospace}
+.run-list{display:flex;flex-direction:column;gap:6px}
+.run-row{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--bg3);border-radius:8px;font-size:12px;font-family:'Space Mono',monospace}
+.run-name{flex:1;color:var(--text)}
+.run-time{color:var(--text3);font-size:11px}
+.run-dur{color:var(--text2);font-size:11px;width:60px;text-align:right}
+
+/* ── ANALYSIS / MARKETING (placeholder) ── */
+.coming-soon{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:var(--text2)}
+.coming-soon-icon{font-size:56px;opacity:.4}
+.coming-soon-title{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--text);opacity:.6}
+.coming-soon-desc{font-size:14px;color:var(--text3);text-align:center;max-width:360px;line-height:1.7}
+
+/* ── MISC ── */
+.badge{display:inline-block;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700;font-family:'Space Mono',monospace}
+.badge.success{background:rgba(0,229,160,.15);color:var(--success)}
+.badge.warn{background:rgba(255,170,68,.15);color:var(--warn)}
+.badge.error{background:rgba(255,102,102,.15);color:var(--error)}
+.badge.info{background:rgba(0,87,255,.15);color:#6699ff}
+.badge.gray{background:rgba(255,255,255,.07);color:var(--text3)}
+.section-title{font-family:'Syne',sans-serif;font-size:16px;font-weight:800;letter-spacing:-.3px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.section-title .count{font-size:12px;font-family:'Space Mono',monospace;font-weight:400;color:var(--text3);margin-left:4px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:7px;font-size:12px;font-weight:600;border:none;cursor:pointer;transition:all .2s;font-family:'Space Mono',monospace}
+.btn-primary{background:var(--accent2);color:#fff}
+.btn-primary:hover{background:#0047dd}
+.btn-ghost{background:rgba(255,255,255,.06);color:var(--text2);border:1px solid var(--border)}
+.btn-ghost:hover{background:rgba(255,255,255,.1);color:var(--text)}
+.btn-sm{padding:4px 10px;font-size:11px}
+
+/* ── SKILL PERM ── */
+.skill-card-footer{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+.skill-perm-badge{font-size:10px;font-weight:700;padding:3px 8px;border-radius:5px;cursor:pointer;font-family:'Space Mono',monospace;transition:all .2s;user-select:none}
+.skill-perm-badge:hover{opacity:.8;transform:scale(1.05)}
+.perm-private{background:rgba(90,90,122,.25);color:#9090b0;border:1px solid rgba(90,90,122,.3)}
+.perm-team{background:rgba(255,170,68,.15);color:#ffaa44;border:1px solid rgba(255,170,68,.25)}
+.perm-public{background:rgba(0,229,160,.15);color:var(--success);border:1px solid rgba(0,229,160,.25)}
+
+/* ── TEMPLATE STYLES ── */
+.cat-tab{padding:8px 16px;font-size:12px;font-weight:600;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;font-family:'Space Mono',monospace;white-space:nowrap}
+.cat-tab:hover{color:var(--text)}
+.cat-tab.active{color:#6699ff;border-bottom-color:#6699ff}
+.tpl-group-title{font-size:13px;font-weight:700;color:var(--text2);margin-bottom:12px;display:flex;align-items:center;gap:8px;font-family:'Space Mono',monospace}
+.tpl-card{position:relative;padding-top:28px}
+.tpl-official-badge{position:absolute;top:10px;right:10px;font-size:9px;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(0,87,255,.15);color:#6699ff;font-family:'Space Mono',monospace;letter-spacing:.05em}
+.tpl-params{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+.tpl-param{font-size:10px;padding:2px 7px;border-radius:4px;background:rgba(255,255,255,.05);color:var(--text3);font-family:'Space Mono',monospace;border:1px solid var(--border)}
+
+.perm-filter-btn{padding:4px 12px;border-radius:6px;font-size:11px;font-weight:600;border:1px solid var(--border);background:transparent;color:var(--text3);cursor:pointer;transition:all .2s;font-family:'Space Mono',monospace}
+.perm-filter-btn:hover{background:rgba(255,255,255,.05);color:var(--text)}
+.perm-filter-btn.active{background:rgba(0,87,255,.15);border-color:rgba(0,87,255,.3);color:#6699ff}
+
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.15)}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon">🦞</div>
+    DataDreamClaw
+  </div>
+  <div class="topbar-claw-tabs">
+    <button class="claw-tab dev active" onclick="switchClaw('dev')">⚙️ DevClaw</button>
+    <button class="claw-tab analysis" onclick="switchClaw('analysis')">📈 AnalysisClaw</button>
+    <button class="claw-tab marketing" onclick="switchClaw('marketing')">🎯 MarketingClaw</button>
+  </div>
+  <div class="topbar-right">
+    <button class="topbar-btn" onclick="window.location.href='index.html'">← 返回首页</button>
+    <div class="avatar">👤</div>
+  </div>
+</div>
+
+<div class="workspace">
+
+<!-- SIDEBAR -->
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-group">
+    <div class="sidebar-group-label">DevClaw</div>
+    <div class="nav-item active" onclick="switchView('skill-workshop')">
+      <span class="nav-item-icon">🧩</span>Skill 工坊
+      <span class="nav-item-badge green">24</span>
+    </div>
+    <div class="nav-item" onclick="switchView('workbench')">
+      <span class="nav-item-icon">🔧</span>开发工作台
+    </div>
+    <div class="nav-item" onclick="switchView('assets')">
+      <span class="nav-item-icon">🗂</span>数据资产中心
+    </div>
+    <div class="nav-item" onclick="switchView('ops')">
+      <span class="nav-item-icon">🚀</span>调度与运维
+      <span class="nav-item-badge">2</span>
+    </div>
+    <div class="nav-item" onclick="switchView('collab')">
+      <span class="nav-item-icon">📋</span>项目协作
+    </div>
+    <div class="nav-item" onclick="switchView('security')">
+      <span class="nav-item-icon">🔐</span>安全与权限
+    </div>
+  </div>
+
+</div>
+
+<!-- MAIN VIEWS -->
+<div class="main">
+
+  <!-- ═══ SKILL WORKSHOP ═══ -->
+  <div class="view active" id="view-skill-workshop">
+    <div class="devclaw-layout">
+
+      <!-- Agent 对话面板 -->
+      <div class="agent-panel">
+        <div class="agent-header">
+          <div>
+            <div class="agent-title">DataAgent</div>
+            <div class="agent-status">在线 · 随时可用</div>
+          </div>
+        </div>
+        <div class="agent-messages" id="agent-messages">
+          <div class="msg agent">
+            <div class="msg-role">DATAAGENT</div>
+            <div class="msg-bubble">你好！我是 DataAgent，你的数据开发助手。<br><br>你可以用自然语言告诉我你的数据需求，我会帮你：<br>• 创建和配置 Skill<br>• 调用数据工具执行任务<br>• 分析数据问题并给出建议<br><br>现在想做什么？</div>
+          </div>
+        </div>
+        <div class="agent-input-area">
+          <div class="agent-suggestions" id="suggestions">
+            <div class="suggestion-chip" onclick="sendSuggestion(this)">同步订单增量数据</div>
+            <div class="suggestion-chip" onclick="sendSuggestion(this)">检查数据质量</div>
+            <div class="suggestion-chip" onclick="sendSuggestion(this)">分析 GMV 异常</div>
+            <div class="suggestion-chip" onclick="sendSuggestion(this)">创建新 Skill</div>
+          </div>
+          <div class="agent-input-wrap">
+            <textarea class="agent-input" id="agent-input" placeholder="描述你的数据需求..." rows="1" onkeydown="handleKey(event)"></textarea>
+            <button class="agent-send" onclick="sendMessage()">↑</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧面板 -->
+      <div class="right-panel">
+        <div class="right-tabs">
+          <div class="right-tab active" onclick="switchRightTab('skills', this)">我的 Skill</div>
+          <div class="right-tab" onclick="switchRightTab('market', this)">Skill 市场</div>
+          <div class="right-tab" onclick="switchRightTab('templates', this)">模板库</div>
+        </div>
+        <div class="right-content">
+
+          <!-- 我的 Skill -->
+          <div id="rtab-skills">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+              <div class="section-title">我的 Skill <span class="count">24 个</span></div>
+              <button class="btn btn-primary btn-sm" onclick="createSkillDemo()">+ 新建 Skill</button>
+            </div>
+
+            <!-- 权限筛选栏 -->
+            <div style="display:flex;gap:6px;margin-bottom:16px;align-items:center">
+              <span style="font-size:11px;color:var(--text3);font-family:'Space Mono',monospace;margin-right:4px">权限：</span>
+              <button class="perm-filter-btn active" onclick="filterByPerm('all',this)">全部</button>
+              <button class="perm-filter-btn" onclick="filterByPerm('private',this)">🔒 私有</button>
+              <button class="perm-filter-btn" onclick="filterByPerm('team',this)">👥 团队</button>
+              <button class="perm-filter-btn" onclick="filterByPerm('public',this)">🌐 全平台</button>
+              <div style="margin-left:auto;display:flex;gap:6px">
+                <button class="btn btn-ghost btn-sm">数据同步</button>
+                <button class="btn btn-ghost btn-sm">数据加工</button>
+                <button class="btn btn-ghost btn-sm">数据校验</button>
+              </div>
+            </div>
+
+            <div class="skill-grid" id="skill-grid-main">
+              <!-- 私有 Skill -->
+              <div class="skill-card" data-perm="private" onclick="openSkillDetail('order_sync_ods')">
+                <div class="skill-card-header">
+                  <div class="skill-card-name">order_sync_ods</div>
+                  <span class="skill-card-type type-sync">数据同步</span>
+                </div>
+                <div class="skill-card-desc">每天凌晨 2 点同步订单系统增量数据到 ODS 层，异常数据触发告警。</div>
+                <div class="skill-card-tools">
+                  <span class="tool-chip">read_db</span>
+                  <span class="tool-chip">write_table</span>
+                  <span class="tool-chip">send_alert</span>
+                </div>
+                <div class="skill-card-footer">
+                  <div class="skill-status"><div class="skill-status-dot running"></div>运行中 · v2.1</div>
+                  <div class="skill-perm-badge perm-private" onclick="event.stopPropagation();togglePerm(this)">🔒 私有</div>
+                </div>
+              </div>
+
+              <!-- 团队 Skill -->
+              <div class="skill-card" data-perm="team" onclick="openSkillDetail('gmv_daily_calc')">
+                <div class="skill-card-header">
+                  <div class="skill-card-name">gmv_daily_calc</div>
+                  <span class="skill-card-type type-etl">数据加工</span>
+                </div>
+                <div class="skill-card-desc">按渠道、区域计算 GMV 日报指标，自动生成分析报告并推送给业务方。</div>
+                <div class="skill-card-tools">
+                  <span class="tool-chip">run_sql</span>
+                  <span class="tool-chip">calc_metric</span>
+                  <span class="tool-chip">push_report</span>
+                </div>
+                <div class="skill-card-footer">
+                  <div class="skill-status"><div class="skill-status-dot running"></div>运行中 · v1.3</div>
+                  <div class="skill-perm-badge perm-team" onclick="event.stopPropagation();togglePerm(this)">👥 团队</div>
+                </div>
+              </div>
+
+              <!-- 告警 + 私有 -->
+              <div class="skill-card" data-perm="private" onclick="openSkillDetail('user_quality_check')">
+                <div class="skill-card-header">
+                  <div class="skill-card-name">user_quality_check</div>
+                  <span class="skill-card-type type-check">数据校验</span>
+                </div>
+                <div class="skill-card-desc">检查用户表空值率、重复率、格式异常，质量评分低于阈值时自动触发修复流程。</div>
+                <div class="skill-card-tools">
+                  <span class="tool-chip">check_null</span>
+                  <span class="tool-chip">check_dup</span>
+                  <span class="tool-chip">auto_fix</span>
+                </div>
+                <div class="skill-card-footer">
+                  <div class="skill-status"><div class="skill-status-dot error"></div>告警 · v0.9</div>
+                  <div class="skill-perm-badge perm-private" onclick="event.stopPropagation();togglePerm(this)">🔒 私有</div>
+                </div>
+              </div>
+
+              <!-- 草稿 + 私有 -->
+              <div class="skill-card" data-perm="private" onclick="openSkillDetail('product_api')">
+                <div class="skill-card-header">
+                  <div class="skill-card-name">product_api_publish</div>
+                  <span class="skill-card-type type-api">数据发布</span>
+                </div>
+                <div class="skill-card-desc">将业务数据封装为 REST API，支持按维度过滤，自动生成 API 文档。</div>
+                <div class="skill-card-tools">
+                  <span class="tool-chip">gen_api</span>
+                  <span class="tool-chip">auth_check</span>
+                  <span class="tool-chip">gen_doc</span>
+                </div>
+                <div class="skill-card-footer">
+                  <div class="skill-status"><div class="skill-status-dot draft"></div>草稿 · v1.0</div>
+                  <div class="skill-perm-badge perm-private" onclick="event.stopPropagation();togglePerm(this)">🔒 私有</div>
+                </div>
+              </div>
+
+              <!-- 团队 Skill -->
+              <div class="skill-card" data-perm="team">
+                <div class="skill-card-header">
+                  <div class="skill-card-name">refund_rate_alert</div>
+                  <span class="skill-card-type type-check">数据校验</span>
+                </div>
+                <div class="skill-card-desc">实时监控退款率，超过阈值时 Agent 自动分析原因并推送根因报告。</div>
+                <div class="skill-card-tools">
+                  <span class="tool-chip">monitor_rt</span>
+                  <span class="tool-chip">root_cause</span>
+                  <span class="tool-chip">notify</span>
+                </div>
+                <div class="skill-card-footer">
+                  <div class="skill-status"><div class="skill-status-dot running"></div>运行中 · v1.1</div>
+                  <div class="skill-perm-badge perm-team" onclick="event.stopPropagation();togglePerm(this)">👥 团队</div>
+                </div>
+              </div>
+
+              <!-- 全平台 Skill -->
+              <div class="skill-card" data-perm="public">
+                <div class="skill-card-header">
+                  <div class="skill-card-name">region_sales_report</div>
+                  <span class="skill-card-type type-etl">数据加工</span>
+                </div>
+                <div class="skill-card-desc">按区域汇总销售数据，自动生成周报并发送给各区域负责人。已发布到 Skill 市场。</div>
+                <div class="skill-card-tools">
+                  <span class="tool-chip">agg_data</span>
+                  <span class="tool-chip">gen_ppt</span>
+                  <span class="tool-chip">send_email</span>
+                </div>
+                <div class="skill-card-footer">
+                  <div class="skill-status"><div class="skill-status-dot running"></div>运行中 · v2.0</div>
+                  <div class="skill-perm-badge perm-public" onclick="event.stopPropagation();togglePerm(this)">🌐 全平台</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 权限说明条 -->
+            <div style="margin-top:16px;display:flex;gap:12px;padding:12px 14px;background:rgba(255,255,255,.03);border-radius:8px;border:1px solid var(--border)">
+              <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text3)">
+                <span style="background:rgba(90,90,122,.25);color:#9090b0;padding:2px 7px;border-radius:4px;font-family:'Space Mono',monospace;font-size:10px">🔒 私有</span>
+                仅创建者可见
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text3)">
+                <span style="background:rgba(255,170,68,.15);color:#ffaa44;padding:2px 7px;border-radius:4px;font-family:'Space Mono',monospace;font-size:10px">👥 团队</span>
+                同域成员可执行
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text3)">
+                <span style="background:rgba(0,229,160,.15);color:var(--success);padding:2px 7px;border-radius:4px;font-family:'Space Mono',monospace;font-size:10px">🌐 全平台</span>
+                发布到 Skill 市场
+              </div>
+              <div style="margin-left:auto;font-size:11px;color:var(--text3)">点击权限标签可切换</div>
+            </div>
+          </div>
+
+          <!-- Skill 市场 -->
+          <!-- Skill 市场 -->
+          <div id="rtab-market" style="display:none">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+              <div class="section-title">Skill 市场 <span class="count">1,247 个</span></div>
+              <input style="background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:6px 12px;color:var(--text);font-size:12px;outline:none;width:200px" placeholder="🔍 搜索 Skill...">
+            </div>
+            <!-- 分类导航 -->
+            <div style="display:flex;gap:0;margin-bottom:16px;border-bottom:1px solid var(--border)">
+              <div class="cat-tab active" onclick="switchMarketCat('all',this)">全部</div>
+              <div class="cat-tab" onclick="switchMarketCat('sync',this)">数据同步</div>
+              <div class="cat-tab" onclick="switchMarketCat('etl',this)">数据加工</div>
+              <div class="cat-tab" onclick="switchMarketCat('check',this)">数据校验</div>
+              <div class="cat-tab" onclick="switchMarketCat('api',this)">数据发布</div>
+              <div class="cat-tab" onclick="switchMarketCat('official',this)">🏢 官方认证</div>
+            </div>
+            <div class="skill-grid" id="market-grid">
+              <div class="skill-card" data-cat="sync">
+                <div class="skill-card-header"><div class="skill-card-name">mysql_cdc_sync</div><span class="skill-card-type type-sync">数据同步</span></div>
+                <div class="skill-card-desc">MySQL CDC 实时同步，基于 Debezium，支持全量+增量，零停机迁移。</div>
+                <div class="skill-card-footer"><span style="color:var(--success);font-size:11px">★ 4.9 · 2,341 次</span><button class="btn btn-primary btn-sm">订阅</button></div>
+              </div>
+              <div class="skill-card" data-cat="sync">
+                <div class="skill-card-header"><div class="skill-card-name">kafka_stream_ingest</div><span class="skill-card-type type-sync">数据同步</span></div>
+                <div class="skill-card-desc">Kafka 实时流数据接入，支持 Avro/JSON/Protobuf，自动 Schema 推断。</div>
+                <div class="skill-card-footer"><span style="color:var(--success);font-size:11px">★ 4.8 · 1,876 次</span><button class="btn btn-primary btn-sm">订阅</button></div>
+              </div>
+              <div class="skill-card" data-cat="etl">
+                <div class="skill-card-header"><div class="skill-card-name">dbt_model_runner</div><span class="skill-card-type type-etl">数据加工</span></div>
+                <div class="skill-card-desc">dbt 模型自动化运行，支持依赖解析、增量刷新、测试验证一体化。</div>
+                <div class="skill-card-footer"><span style="color:var(--success);font-size:11px">★ 4.8 · 1,892 次</span><button class="btn btn-primary btn-sm">订阅</button></div>
+              </div>
+              <div class="skill-card" data-cat="check">
+                <div class="skill-card-header"><div class="skill-card-name">great_expectations</div><span class="skill-card-type type-check">数据校验</span></div>
+                <div class="skill-card-desc">集成 Great Expectations，自动生成数据质量报告，支持 100+ 内置规则。</div>
+                <div class="skill-card-footer"><span style="color:var(--success);font-size:11px">★ 4.7 · 1,456 次</span><button class="btn btn-primary btn-sm">订阅</button></div>
+              </div>
+              <div class="skill-card" data-cat="api official">
+                <div class="skill-card-header"><div class="skill-card-name">openapi_publisher</div><span class="skill-card-type type-api">数据发布</span></div>
+                <div class="skill-card-desc">一键将数仓表发布为 OpenAPI 3.0 接口，自动生成 Swagger 文档和 SDK。</div>
+                <div class="skill-card-footer"><span style="color:var(--success);font-size:11px">★ 4.9 · 3,102 次 🏢</span><button class="btn btn-primary btn-sm">订阅</button></div>
+              </div>
+              <div class="skill-card" data-cat="etl official">
+                <div class="skill-card-header"><div class="skill-card-name">spark_batch_etl</div><span class="skill-card-type type-etl">数据加工</span></div>
+                <div class="skill-card-desc">Spark 大批量 ETL 框架，支持分区裁剪、广播 Join 优化，内置血缘自动采集。</div>
+                <div class="skill-card-footer"><span style="color:var(--success);font-size:11px">★ 4.8 · 2,567 次 🏢</span><button class="btn btn-primary btn-sm">订阅</button></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 模板库 -->
+          <div id="rtab-templates" style="display:none">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+              <div class="section-title">标准 Skill 模板库 <span class="count">本公司数仓生态</span></div>
+              <span style="font-size:11px;color:var(--text3);font-family:'Space Mono',monospace">官方维护 · 可二次开发</span>
+            </div>
+
+            <!-- 分类导航 -->
+            <div style="display:flex;gap:0;margin-bottom:20px;border-bottom:1px solid var(--border)">
+              <div class="cat-tab active" onclick="switchTplCat('all',this)">全部</div>
+              <div class="cat-tab" onclick="switchTplCat('ods',this)">ODS 接入层</div>
+              <div class="cat-tab" onclick="switchTplCat('dwd',this)">DWD 明细层</div>
+              <div class="cat-tab" onclick="switchTplCat('dws',this)">DWS 汇总层</div>
+              <div class="cat-tab" onclick="switchTplCat('ads',this)">ADS 应用层</div>
+              <div class="cat-tab" onclick="switchTplCat('quality',this)">数据质量</div>
+              <div class="cat-tab" onclick="switchTplCat('api',this)">数据服务</div>
+            </div>
+
+            <!-- ODS 接入层 -->
+            <div class="tpl-group" data-tplcat="ods">
+              <div class="tpl-group-title">📥 ODS 接入层 — 原始数据同步</div>
+              <div class="skill-grid">
+                <div class="skill-card tpl-card">
+                  <div class="tpl-official-badge">官方标准</div>
+                  <div class="skill-card-header"><div class="skill-card-name">ods_db_incremental_sync</div><span class="skill-card-type type-sync">数据同步</span></div>
+                  <div class="skill-card-desc">关系型数据库增量同步模板。基于时间戳或自增 ID 抽取增量数据，支持 MySQL / PostgreSQL / Oracle，内置断点续传和幂等写入。</div>
+                  <div class="tpl-params">
+                    <span class="tpl-param">source_db</span><span class="tpl-param">target_table</span><span class="tpl-param">incremental_col</span><span class="tpl-param">schedule</span>
+                  </div>
+                  <div class="skill-card-footer"><span class="badge info">可二次开发</span><button class="btn btn-primary btn-sm" onclick="useTpl(this)">使用模板</button></div>
+                </div>
+                <div class="skill-card tpl-card">
+                  <div class="tpl-official-badge">官方标准</div>
+                  <div class="skill-card-header"><div class="skill-card-name">ods_api_pull_sync</div><span class="skill-card-type type-sync">数据同步</span></div>
+                  <div class="skill-card-desc">REST API 数据拉取模板。支持分页、鉴权（Bearer/OAuth2）、限流重试，自动将 JSON 响应展平写入 ODS 表，保留原始字段。</div>
+                  <div class="tpl-params">
+                    <span class="tpl-param">api_url</span><span class="tpl-param">auth_type</span><span class="tpl-param">page_size</span><span class="tpl-param">target_table</span>
+                  </div>
+                  <div class="skill-card-footer"><span class="badge info">可二次开发</span><button class="btn btn-primary btn-sm" onclick="useTpl(this)">使用模板</button></div>
+                </div>
+                <div class="skill-card tpl-card">
+                  <div class="tpl-official-badge">官方标准</div>
+                  <div class="skill-card-header"><div class="skill-card-name">ods_file_landing</div><span class="skill-card-type type-sync">数据同步</span></div>
+                  <div class="skill-card-desc">文件落地同步模板。监听 OSS/HDFS 目录，自动解析 CSV/Excel/JSON 文件并写入 ODS，支持 Schema 自动推断和异常文件隔离。</div>
+                  <div class="tpl-params">
+                    <span class="tpl-param">source_path</span><span class="tpl-param">file_format</span><span class="tpl-param">target_table</span>
+                  </div>
+                  <div class="skill-card-footer"><span class="badge info">可二次开发</span><button class="btn btn-primary btn-sm" onclick="useTpl(this)">使用模板</button></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- DWD 明细层 -->
+            <div class="tpl-group" data-tplcat="dwd" style="margin-top:24px">
+              <div class="tpl-group-title">🔧 DWD 明细层 — 数据清洗与标准化</div>
+              <div class="skill-grid">
+                <div class="skill-card tpl-card">
+                  <div class="tpl-official-badge">官方标准</div>
+                  <div class="skill-card-header"><div class="skill-card-name">dwd_clean_standardize</div><span class="skill-card-type type-etl">数据加工</span></div>
+                  <div class="skill-card-desc">通用数据清洗模板。空值填充、格式标准化（日期/手机/身份证）、枚举值映射、去重逻辑，输出符合数仓规范的 DWD 明细表。</div>
+                  <div class="tpl-params">
+                    <span class="tpl-param">source_table</span><span class="tpl-param">null_strategy</span><span class="tpl-param">dedup_key</span>
+                  </div>
+                  <div class="skill-card-footer"><span class="badge info">可二次开发</span><button class="btn btn-primary btn-sm" onclick="useTpl(this)">使用模板</button></div>
+                </div>
+                <div class="skill-card tpl-card">
+                  <div class="tpl-official-badge">官方标准</div>
+                  <div class="skill-card-header"><div class="skill-card-name">dwd_event_sessionize</div><span class="skill-card-type type-etl">数据加工</span></div>
+                  <div class="skill-card-desc">用户行为事件会话化模板。基于超时切割 Session，计算 PV/UV/停留时长，输出标准化的用户行为明细，支持自定义会话超时时间。</div>
+                  <div class="tpl-params">
+                    <span class="tpl-param">event_table</span><span class="tpl-param">session_timeout</span><span class="tpl-param">user_id_col</span>
+                  </div>
+                  <div class="skill-card-footer"><span class="badge info">可二次开发</span><button class="btn btn-primary btn-sm" onclick="useTpl(this)">使用模板</button></div>
+                </div>
+                <div class="skill-card tpl-card">
+                  <div class="tpl-official-badge">官方标准</div>
+                  <div class="skill-card-header"><div class="skill-card-name">dwd_scd2_dimension</div><span class="skill-card-type type-etl">数据加工</span></div>
+                  <div class="skill-card-desc">SCD Type 2 缓慢变化维度模板。自动检测维度变化，追加历史快照，维护 start_date/end_date/is_current 字段，保留完整历史。</div>
+                  <div class="tpl-params">
+                    <span class="tpl-param">dim_table</span><span class="tpl-param">business_key</span><span class="tpl-param">track_cols</span>
+                  </div>
+                  <div class="skill-card-footer"><span class="badge info">可二次开发</span><button class="btn btn-primary btn-sm" onclick="useTpl(this)">使用模板</button></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- DWS 汇总层 -->
+            <div class="tpl-group" data-tplcat="dws" style="margin-top:24px">
+              <div class="tpl-group-title">📊 DWS 汇总层 — 指标聚合</div>
+              <div class="skill-grid">
+                <div class="skill-card tpl-card">
+                  <div class="tpl-official-badge">官方标准</div>
+                  <div class="skill-card-header"><div class="skill-card-name">dws_daily_agg</div><span class="skill-card-type type-etl">数据加工</span></div>
+                  <div class="skill-card-desc">日粒度多维聚合模板。按日期+任意维度组合聚合核心指标（求和/计数/去重/分位数），支持同环比自动计算，输出标准 DWS 宽表。</div>
+                  <div class="tpl-params">
+                    <span class="tpl-param">source_table</span><span class="tpl-param">dim_cols</span><span class="tpl-param">metric_cols</span><span class="tpl-param">date_col</span>
+                  </div>
+                  <div class="skill-card-footer"><span class="badge info">可二次开发</span><button class="btn btn-primary btn-sm" onclick="useTpl(this)">使用模板</button></div>
+                </div>
+                <div class="skill-card tpl-card">
+                  <div class="tpl-official-badge">官方标准</div>
+                  <div class="skill-card-header"><div class="skill-card-name">dws_user_label</div><span class="skill-card-type type-etl">数据加工</span></div>
+                  <div class="skill-card-desc">用户标签宽表模板。整合行为、交易、属性多源数据，计算 RFM 分层、活跃度评分、偏好标签，输出用户特征宽表供下游分析使用。</div>
+                  <div class="tpl-params">
+                    <span class="tpl-param">user_id_col</span><span class="tpl-param">behavior_table</span><span class="tpl-param">label_rules</span>
+                  </div>
+                  <div class="skill-card-footer"><span class="badge info">可二次开发</span><button class="btn btn-primary btn-sm" onclick="useTpl(this)">使用模板</button></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ADS 应用层 -->
+            <div class="tpl-group" data-tplcat="ads" style="margin-top:24px">
+              <div class="tpl-group-title">🎯 ADS 应用层 — 业务报表输出</div>
+              <div class="skill-grid">
+                <div class="skill-card tpl-card">
+                  <div class="tpl-official-badge">官方标准</div>
+                  <div class="skill-card-header"><div class="skill-card-name">ads_daily_report_push</div><span class="skill-card-type type-etl">数据加工</span></div>
+                  <div class="skill-card-desc">日报自动推送模板。从 DWS 层读取指标，生成 HTML 日报并通过邮件/企微/钉钉推送，支持同环比高亮、异常标红，零代码配置。</div>
+                  <div class="tpl-params">
+                    <span class="tpl-param">metric_table</span><span class="tpl-param">recipients</span><span class="tpl-param">channel</span><span class="tpl-param">schedule</span>
+                  </div>
+                  <div class="skill-card-footer"><span class="badge info">可二次开发</span><button class="btn btn-primary btn-sm" onclick="useTpl(this)">使用模板</button></div>
+                </div>
+                <div class="skill-card tpl-card">
+                  <div class="tpl-official-badge">官方标准</div>
+                  <div class="skill-card-header"><div class="skill-card-name">ads_funnel_analysis</div><span class="skill-card-type type-etl">数据加工</span></div>
+                  <div class="skill-card-desc">漏斗分析模板。定义多步骤转化路径，计算各步骤转化率、流失率，支持分维度对比，输出标准漏斗数据供 BI 工具直接使用。</div>
+                  <div class="tpl-params">
+                    <span class="tpl-param">event_table</span><span class="tpl-param">funnel_steps</span><span class="tpl-param">window_days</span>
+                  </div>
+                  <div class="skill-card-footer"><span class="badge info">可二次开发</span><button class="btn btn-primary btn-sm" onclick="useTpl(this)">使用模板</button></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 数据质量 -->
+            <div class="tpl-group" data-tplcat="quality" style="margin-top:24px">
+              <div class="tpl-group-title">✅ 数据质量 — 标准校验规则</div>
+              <div class="skill-grid">
+                <div class="skill-card tpl-card">
+                  <div class="tpl-official-badge">官方标准</div>
+                  <div class="skill-card-header"><div class="skill-card-name">quality_completeness_check</div><span class="skill-card-type type-check">数据校验</span></div>
+                  <div class="skill-card-desc">完整性检查模板。检测空值率、必填字段缺失、关联键孤儿记录，支持自定义阈值，超限自动触发告警并阻断下游任务。</div>
+                  <div class="tpl-params">
+                    <span class="tpl-param">target_table</span><span class="tpl-param">required_cols</span><span class="tpl-param">null_threshold</span>
+                  </div>
+                  <div class="skill-card-footer"><span class="badge info">可二次开发</span><button class="btn btn-primary btn-sm" onclick="useTpl(this)">使用模板</button></div>
+                </div>
+                <div class="skill-card tpl-card">
+                  <div class="tpl-official-badge">官方标准</div>
+                  <div class="skill-card-header"><div class="skill-card-name">quality_anomaly_detect</div><span class="skill-card-type type-check">数据校验</span></div>
+                  <div class="skill-card-desc">数据量异常检测模板。基于历史均值+标准差建立基线，自动检测当日数据量/指标值的异常波动，支持 3σ 和 IQR 两种检测算法。</div>
+                  <div class="tpl-params">
+                    <span class="tpl-param">metric_col</span><span class="tpl-param">baseline_days</span><span class="tpl-param">algorithm</span>
+                  </div>
+                  <div class="skill-card-footer"><span class="badge info">可二次开发</span><button class="btn btn-primary btn-sm" onclick="useTpl(this)">使用模板</button></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 数据服务 -->
+            <div class="tpl-group" data-tplcat="api" style="margin-top:24px">
+              <div class="tpl-group-title">🔌 数据服务 — API 发布与推送</div>
+              <div class="skill-grid">
+                <div class="skill-card tpl-card">
+                  <div class="tpl-official-badge">官方标准</div>
+                  <div class="skill-card-header"><div class="skill-card-name">api_query_service</div><span class="skill-card-type type-api">数据发布</span></div>
+                  <div class="skill-card-desc">查询型 API 发布模板。将数仓表封装为带参数过滤的 REST 查询接口，支持分页、排序、字段裁剪，自动生成 API 文档和调用示例。</div>
+                  <div class="tpl-params">
+                    <span class="tpl-param">source_table</span><span class="tpl-param">filter_cols</span><span class="tpl-param">auth_level</span>
+                  </div>
+                  <div class="skill-card-footer"><span class="badge info">可二次开发</span><button class="btn btn-primary btn-sm" onclick="useTpl(this)">使用模板</button></div>
+                </div>
+                <div class="skill-card tpl-card">
+                  <div class="tpl-official-badge">官方标准</div>
+                  <div class="skill-card-header"><div class="skill-card-name">api_webhook_push</div><span class="skill-card-type type-api">数据发布</span></div>
+                  <div class="skill-card-desc">Webhook 数据推送模板。监听数仓表变更，将增量数据实时推送到外部系统（CRM/ERP/业务系统），支持重试、幂等、签名验证。</div>
+                  <div class="tpl-params">
+                    <span class="tpl-param">source_table</span><span class="tpl-param">webhook_url</span><span class="tpl-param">secret_key</span>
+                  </div>
+                  <div class="skill-card-footer"><span class="badge info">可二次开发</span><button class="btn btn-primary btn-sm" onclick="useTpl(this)">使用模板</button></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ WORKBENCH ═══ -->
+  <div class="view" id="view-workbench">
+    <div class="devclaw-layout">
+      <div class="agent-panel">
+        <div class="agent-header">
+          <div>
+            <div class="agent-title">SQL Copilot</div>
+            <div class="agent-status">就绪 · 已连接数仓</div>
+          </div>
+        </div>
+        <div class="agent-messages">
+          <div class="msg agent">
+            <div class="msg-role">SQL COPILOT</div>
+            <div class="msg-bubble">我已连接到你的数仓。你可以用自然语言描述查询需求，我来帮你生成、优化 SQL。<br><br>支持：<br>• 自然语言 → SQL<br>• SQL 性能优化<br>• 字段含义解释<br>• 结果异常分析</div>
+          </div>
+          <div class="msg user">
+            <div class="msg-role">YOU</div>
+            <div class="msg-bubble">按渠道统计上周 GMV，重点看华南区，排除退款订单</div>
+          </div>
+          <div class="msg tool">
+            <div class="msg-role">TOOL CALL</div>
+            <div class="msg-bubble">
+              <div class="tool-call">
+                <div class="tool-icon">🔍</div>
+                <div>
+                  <div class="tool-name">lookup_schema</div>
+                  <div class="tool-args">table: "dwd_orders_detail" → 返回 28 个字段</div>
+                  <div class="tool-result">channel_name, region, order_amount, order_status, dt ...</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="msg agent">
+            <div class="msg-role">SQL COPILOT</div>
+            <div class="msg-bubble">已生成 SQL，预计扫描 2.3GB，建议添加分区过滤提升性能 ↓</div>
+          </div>
+        </div>
+        <div class="agent-input-area">
+          <div class="agent-input-wrap">
+            <textarea class="agent-input" placeholder="描述你的查询需求..." rows="1"></textarea>
+            <button class="agent-send">↑</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="right-panel">
+        <div class="workbench-layout">
+          <div class="editor-pane">
+            <div class="editor-toolbar">
+              <span class="editor-toolbar-title">gmv_analysis.sql</span>
+              <div style="margin-left:auto;display:flex;gap:6px">
+                <button class="btn btn-ghost btn-sm">格式化</button>
+                <button class="btn btn-ghost btn-sm">解释</button>
+                <button class="btn btn-primary btn-sm">▶ 运行</button>
+              </div>
+            </div>
+            <div class="editor-body">
+              <div class="ai-suggestion">
+                <div class="ai-suggestion-title">⚡ AI 优化建议</div>
+                <div class="ai-suggestion-text">检测到全表扫描，建议添加 <code style="color:var(--success)">AND dt = '2026-03-25'</code> 分区过滤，预计性能提升 <strong style="color:var(--success)">68%</strong>，扫描量从 2.3GB 降至 740MB。</div>
+              </div>
+              <div class="code-block">
+<span class="cm">-- AI 生成 · 已优化 · 预计扫描 740MB</span>
+<span class="kw">SELECT</span>
+  channel_name,
+  region,
+  <span class="fn">SUM</span>(order_amount) <span class="kw">AS</span> gmv,
+  <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> order_id) <span class="kw">AS</span> order_cnt,
+  <span class="fn">AVG</span>(order_amount) <span class="kw">AS</span> avg_order_value
+<span class="kw">FROM</span> dw.dwd_orders_detail
+<span class="kw">WHERE</span> dt <span class="kw">BETWEEN</span> <span class="str">'2026-03-18'</span> <span class="kw">AND</span> <span class="str">'2026-03-24'</span>
+  <span class="kw">AND</span> region = <span class="str">'华南'</span>
+  <span class="kw">AND</span> order_status != <span class="str">'REFUNDED'</span>
+<span class="kw">GROUP BY</span> channel_name, region
+<span class="kw">ORDER BY</span> gmv <span class="kw">DESC</span>
+<span class="kw">LIMIT</span> <span class="str">100</span>
+              </div>
+            </div>
+          </div>
+          <div class="result-pane">
+            <div class="result-toolbar">
+              <span style="font-size:12px;font-family:'Space Mono',monospace;color:var(--text2)">查询结果 · 5 行 · 0.8s</span>
+              <div style="margin-left:auto;display:flex;gap:6px">
+                <button class="btn btn-ghost btn-sm">导出</button>
+                <button class="btn btn-ghost btn-sm">保存为 Skill</button>
+              </div>
+            </div>
+            <div class="result-body">
+              <table class="result-table">
+                <thead>
+                  <tr><th>channel_name</th><th>region</th><th>gmv</th><th>order_cnt</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>线上直销</td><td>华南</td><td>2,847,392</td><td>8,234</td></tr>
+                  <tr><td>代理渠道</td><td>华南</td><td>1,923,847</td><td>5,671</td></tr>
+                  <tr><td>内容营销</td><td>华南</td><td>1,456,293</td><td>4,892</td></tr>
+                  <tr><td>分销渠道</td><td>华南</td><td>987,234</td><td>3,456</td></tr>
+                  <tr><td>官网直销</td><td>华南</td><td>654,123</td><td>1,234</td></tr>
+                </tbody>
+              </table>
+              <div style="margin-top:16px;padding:12px;background:rgba(0,229,160,.06);border:1px solid rgba(0,229,160,.15);border-radius:8px;font-size:12px;color:var(--text2)">
+                <strong style="color:var(--success)">AI 洞察：</strong>线上直销渠道 GMV 占比 36.4%，环比上周 +12.3%。内容营销渠道增速最快，环比 +28.7%，建议重点关注。
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ ASSETS ═══ -->
+  <div class="view" id="view-assets">
+    <div class="devclaw-layout" style="overflow:hidden">
+      <div class="agent-panel">
+        <div class="agent-header">
+          <div>
+            <div class="agent-title">数据目录助手</div>
+            <div class="agent-status">已索引 142 张表</div>
+          </div>
+        </div>
+        <div class="agent-messages">
+          <div class="msg agent">
+            <div class="msg-role">CATALOG AGENT</div>
+            <div class="msg-bubble">我管理着你所有的数据资产。你可以：<br>• 搜索数据表和字段<br>• 查看数据血缘<br>• 检查数据质量<br>• 了解字段含义</div>
+          </div>
+          <div class="msg user">
+            <div class="msg-role">YOU</div>
+            <div class="msg-bubble">华南区订单相关的表有哪些？</div>
+          </div>
+          <div class="msg tool">
+            <div class="msg-role">TOOL CALL</div>
+            <div class="msg-bubble">
+              <div class="tool-call">
+                <div class="tool-icon">🔍</div>
+                <div>
+                  <div class="tool-name">semantic_search</div>
+                  <div class="tool-args">query: "华南区订单" → 找到 7 个相关资产</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="msg agent">
+            <div class="msg-role">CATALOG AGENT</div>
+            <div class="msg-bubble">找到 7 个相关数据资产：<br><br>• <strong>ods_orders_inc</strong> — 订单增量表（质量 96）<br>• <strong>dwd_orders_detail</strong> — 订单明细（质量 94）<br>• <strong>ads_region_gmv</strong> — 区域 GMV（质量 91）<br>...<br><br>点击右侧查看详情和血缘图。</div>
+          </div>
+        </div>
+        <div class="agent-input-area">
+          <div class="agent-input-wrap">
+            <textarea class="agent-input" placeholder="搜索数据资产..." rows="1"></textarea>
+            <button class="agent-send">↑</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="right-panel">
+        <div class="right-tabs">
+          <div class="right-tab active" onclick="switchRightTab('catalog', this)">数据目录</div>
+          <div class="right-tab" onclick="switchRightTab('lineage', this)">血缘图谱</div>
+          <div class="right-tab" onclick="switchRightTab('quality', this)">质量看板</div>
+        </div>
+        <div class="right-content">
+
+          <div id="rtab-catalog">
+            <div style="display:grid;grid-template-columns:220px 1fr;gap:16px">
+              <div>
+                <div style="font-size:11px;font-family:'Space Mono',monospace;color:var(--text3);margin-bottom:8px;letter-spacing:.05em">数据仓库 · dw</div>
+                <div class="tree-node active"><span class="tree-icon">📁</span>ODS 层<span class="tree-badge">38</span></div>
+                <div class="tree-node indent1"><span class="tree-icon">📋</span>ods_orders_inc<span class="tree-badge" style="color:var(--success)">96</span></div>
+                <div class="tree-node indent1"><span class="tree-icon">📋</span>ods_users_full<span class="tree-badge" style="color:var(--warn)">78</span></div>
+                <div class="tree-node indent1"><span class="tree-icon">📋</span>ods_products_inc<span class="tree-badge" style="color:var(--success)">92</span></div>
+                <div class="tree-node"><span class="tree-icon">📁</span>DWD 层<span class="tree-badge">54</span></div>
+                <div class="tree-node indent1"><span class="tree-icon">📋</span>dwd_orders_detail<span class="tree-badge" style="color:var(--success)">94</span></div>
+                <div class="tree-node indent1"><span class="tree-icon">📋</span>dwd_users_profile<span class="tree-badge" style="color:var(--warn)">78</span></div>
+                <div class="tree-node"><span class="tree-icon">📁</span>ADS 层<span class="tree-badge">50</span></div>
+                <div class="tree-node indent1"><span class="tree-icon">📋</span>ads_gmv_daily<span class="tree-badge" style="color:var(--success)">92</span></div>
+                <div class="tree-node indent1"><span class="tree-icon">📋</span>ads_region_gmv<span class="tree-badge" style="color:var(--error)">65</span></div>
+              </div>
+              <div>
+                <div style="font-family:'Syne',sans-serif;font-size:15px;font-weight:700;margin-bottom:4px">ods_orders_inc</div>
+                <div style="font-size:12px;color:var(--text2);margin-bottom:16px">订单增量同步表 · ODS 层 · 28 个字段 · 负责人：张三</div>
+                <div style="display:flex;gap:8px;margin-bottom:16px">
+                  <span class="badge success">质量 96/100</span>
+                  <span class="badge info">每日更新</span>
+                  <span class="badge gray">2.3GB/天</span>
+                </div>
+                <div style="font-size:12px;color:var(--text2);line-height:1.8">
+                  <div style="display:grid;grid-template-columns:120px 1fr;gap:4px;font-family:'Space Mono',monospace;font-size:11px">
+                    <span style="color:var(--text3)">order_id</span><span>订单唯一标识 · VARCHAR(32)</span>
+                    <span style="color:var(--text3)">order_amount</span><span>订单金额（元）· DECIMAL(12,2)</span>
+                    <span style="color:var(--text3)">channel_name</span><span>销售渠道名称 · VARCHAR(64)</span>
+                    <span style="color:var(--text3)">region</span><span>区域（华南/华东/华北...）· VARCHAR(16)</span>
+                    <span style="color:var(--text3)">order_status</span><span>订单状态 · ENUM</span>
+                    <span style="color:var(--text3)">created_at</span><span>订单创建时间 · TIMESTAMP</span>
+                    <span style="color:var(--text3)">dt</span><span>数据分区日期 · DATE</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="rtab-lineage" style="display:none">
+            <div class="section-title">数据血缘 · dwd_orders_detail</div>
+            <div class="lineage-canvas">
+              <!-- 上游 -->
+              <div class="lineage-node source" style="left:20px;top:30px">ods_orders_inc<br><span style="font-size:9px;opacity:.6">ODS · 订单增量</span></div>
+              <div class="lineage-node source" style="left:20px;top:100px">ods_users_full<br><span style="font-size:9px;opacity:.6">ODS · 用户全量</span></div>
+              <div class="lineage-node source" style="left:20px;top:170px">ods_products_inc<br><span style="font-size:9px;opacity:.6">ODS · 商品增量</span></div>
+              <!-- 箭头 -->
+              <div class="lineage-arrow" style="left:178px;top:42px">→</div>
+              <div class="lineage-arrow" style="left:178px;top:112px">→</div>
+              <div class="lineage-arrow" style="left:178px;top:182px">→</div>
+              <!-- 当前节点 -->
+              <div class="lineage-node current" style="left:210px;top:95px">dwd_orders_detail<br><span style="font-size:9px;opacity:.6">DWD · 订单明细</span></div>
+              <!-- 箭头 -->
+              <div class="lineage-arrow" style="left:378px;top:112px">→</div>
+              <!-- 下游 -->
+              <div class="lineage-node target" style="left:410px;top:60px">ads_gmv_daily<br><span style="font-size:9px;opacity:.6">ADS · GMV 日报</span></div>
+              <div class="lineage-node target" style="left:410px;top:130px">ads_region_gmv<br><span style="font-size:9px;opacity:.6">ADS · 区域 GMV</span></div>
+            </div>
+            <div style="font-size:12px;color:var(--text2);line-height:1.8">
+              <strong>影响分析：</strong>若 <code style="color:var(--warn)">dwd_orders_detail</code> 数据异常，将影响下游 <strong>2 张</strong> ADS 表，涉及 <strong>3 个</strong> 业务报表。
+            </div>
+          </div>
+
+          <div id="rtab-quality" style="display:none">
+            <div class="section-title">数据质量看板</div>
+            <div class="quality-row">
+              <div class="quality-label">ods_orders_inc</div>
+              <div class="quality-bar-wrap"><div class="quality-bar-fill" style="width:96%;background:linear-gradient(90deg,var(--accent2),var(--success))"></div></div>
+              <div class="quality-score" style="color:var(--success)">96</div>
+            </div>
+            <div class="quality-row">
+              <div class="quality-label">dwd_orders_detail</div>
+              <div class="quality-bar-wrap"><div class="quality-bar-fill" style="width:94%;background:linear-gradient(90deg,var(--accent2),var(--success))"></div></div>
+              <div class="quality-score" style="color:var(--success)">94</div>
+            </div>
+            <div class="quality-row">
+              <div class="quality-label">ads_gmv_daily</div>
+              <div class="quality-bar-wrap"><div class="quality-bar-fill" style="width:92%;background:linear-gradient(90deg,var(--accent2),var(--success))"></div></div>
+              <div class="quality-score" style="color:var(--success)">92</div>
+            </div>
+            <div class="quality-row">
+              <div class="quality-label">ods_users_full</div>
+              <div class="quality-bar-wrap"><div class="quality-bar-fill" style="width:78%;background:linear-gradient(90deg,var(--warn),#ff8844)"></div></div>
+              <div class="quality-score" style="color:var(--warn)">78</div>
+            </div>
+            <div class="quality-row">
+              <div class="quality-label">ads_region_gmv</div>
+              <div class="quality-bar-wrap"><div class="quality-bar-fill" style="width:65%;background:linear-gradient(90deg,var(--error),#ff4444)"></div></div>
+              <div class="quality-score" style="color:var(--error)">65</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ OPS ═══ -->
+  <div class="view" id="view-ops">
+    <div class="devclaw-layout">
+
+      <!-- 左侧：告警 Agent 可对话 -->
+      <div class="agent-panel">
+        <div class="agent-header">
+          <div>
+            <div class="agent-title">告警中心</div>
+            <div class="agent-status" id="ops-agent-status">🔴 2 条未处理 · P0 需立即处理</div>
+          </div>
+        </div>
+
+        <!-- 统计卡片 -->
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:12px 16px;border-bottom:1px solid var(--border)">
+          <div style="background:var(--bg3);border-radius:7px;padding:8px;text-align:center">
+            <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:800;color:var(--success)">156</div>
+            <div style="font-size:9px;color:var(--text3);font-family:'Space Mono',monospace">成功</div>
+          </div>
+          <div style="background:var(--bg3);border-radius:7px;padding:8px;text-align:center">
+            <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:800;color:var(--error)">2</div>
+            <div style="font-size:9px;color:var(--text3);font-family:'Space Mono',monospace">失败</div>
+          </div>
+          <div style="background:var(--bg3);border-radius:7px;padding:8px;text-align:center">
+            <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:800;color:var(--warn)">3</div>
+            <div style="font-size:9px;color:var(--text3);font-family:'Space Mono',monospace">告警</div>
+          </div>
+          <div style="background:var(--bg3);border-radius:7px;padding:8px;text-align:center">
+            <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:800;color:var(--accent2)">98.7%</div>
+            <div style="font-size:9px;color:var(--text3);font-family:'Space Mono',monospace">SLA</div>
+          </div>
+        </div>
+
+        <!-- 对话区 -->
+        <div class="agent-messages" id="ops-messages">
+          <!-- P0 告警卡片（内嵌在对话流里） -->
+          <div class="msg agent">
+            <div class="msg-role">OPS AGENT</div>
+            <div class="msg-bubble">
+              检测到 <strong>2 条未处理告警</strong>，需要你关注：
+              <div class="alert-item p0" style="margin-top:10px">
+                <div class="alert-header">
+                  <span class="alert-badge">P0</span>
+                  <div class="alert-title">user_quality_check 失败</div>
+                </div>
+                <div class="alert-desc">空值率超阈值 (23% > 5%)，影响下游 3 个报表</div>
+                <div class="alert-ai">🤖 根因：上游 CRM 昨日 22:30 推送格式异常数据，建议回滚重新同步</div>
+                <div style="display:flex;gap:6px;margin-top:8px">
+                  <button class="btn btn-ghost btn-sm" onclick="opsChat('查看详情')">查看详情</button>
+                  <button class="btn btn-primary btn-sm" onclick="opsChat('一键修复')">一键修复</button>
+                </div>
+              </div>
+              <div class="alert-item p1" style="margin-top:8px">
+                <div class="alert-header">
+                  <span class="alert-badge">P1</span>
+                  <div class="alert-title">dwd_clean_join 延迟 18min</div>
+                </div>
+                <div class="alert-desc">上游数据量增加 340%，已自动扩容至 4 个并发</div>
+                <div class="alert-ai">🤖 预测：预计 10 分钟后完成，不影响下游 SLA</div>
+                <div style="display:flex;gap:6px;margin-top:8px">
+                  <button class="btn btn-ghost btn-sm" onclick="opsChat('确认知晓')">确认知晓</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 输入区 -->
+        <div class="agent-input-area">
+          <div class="agent-suggestions">
+            <div class="suggestion-chip" onclick="opsChat(this.textContent)">分析根因</div>
+            <div class="suggestion-chip" onclick="opsChat(this.textContent)">一键修复 P0</div>
+            <div class="suggestion-chip" onclick="opsChat(this.textContent)">查看今日 SLA</div>
+            <div class="suggestion-chip" onclick="opsChat(this.textContent)">设置告警规则</div>
+          </div>
+          <div class="agent-input-wrap">
+            <textarea class="agent-input" id="ops-input" placeholder="询问告警详情或下达处理指令..." rows="1" onkeydown="opsKey(event)"></textarea>
+            <button class="agent-send" onclick="opsSend()">↑</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧：DAG 编排 + 运行记录 -->
+      <div class="right-panel">
+        <div class="right-tabs">
+          <div class="right-tab active" onclick="switchRightTab('ops-dag',this)">DAG 编排</div>
+          <div class="right-tab" onclick="switchRightTab('ops-runs',this)">运行记录</div>
+          <div class="right-tab" onclick="switchRightTab('ops-rules',this)">告警规则</div>
+        </div>
+        <div class="right-content">
+
+          <!-- DAG 编排 -->
+          <div id="rtab-ops-dag">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+              <div class="section-title">DAG 编排 · daily_sync_pipeline</div>
+              <div style="display:flex;gap:8px">
+                <button class="btn btn-ghost btn-sm">+ 新建 DAG</button>
+                <button class="btn btn-primary btn-sm">▶ 手动触发</button>
+              </div>
+            </div>
+            <div class="dag-canvas">
+              <div class="dag-node done" style="left:20px;top:30px">✓ ods_orders_sync</div>
+              <div class="dag-node done" style="left:20px;top:90px">✓ ods_users_sync</div>
+              <div class="dag-node done" style="left:20px;top:150px">✓ ods_products_sync</div>
+              <div class="dag-edge done" style="left:178px;top:44px;width:50px;transform:rotate(12deg)"></div>
+              <div class="dag-edge done" style="left:178px;top:104px;width:50px"></div>
+              <div class="dag-edge done" style="left:178px;top:164px;width:50px;transform:rotate(-12deg)"></div>
+              <div class="dag-node running" style="left:240px;top:90px"><div class="run-dot"></div>dwd_clean_join</div>
+              <div class="dag-edge active" style="left:390px;top:104px;width:50px"></div>
+              <div class="dag-node waiting" style="left:452px;top:50px">ads_gmv_calc</div>
+              <div class="dag-node waiting" style="left:452px;top:110px">ads_region_agg</div>
+              <div class="dag-node waiting" style="left:452px;top:170px">ads_user_seg</div>
+              <div class="dag-edge" style="left:600px;top:64px;width:40px;transform:rotate(8deg)"></div>
+              <div class="dag-edge" style="left:600px;top:124px;width:40px"></div>
+              <div class="dag-node waiting" style="left:652px;top:80px">report_push</div>
+            </div>
+          </div>
+
+          <!-- 运行记录 -->
+          <div id="rtab-ops-runs" style="display:none">
+            <div class="section-title">最近运行记录</div>
+            <div class="run-list">
+              <div class="run-row"><span class="badge success">成功</span><span class="run-name">daily_sync_pipeline</span><span class="run-time">2026-03-26 02:00</span><span class="run-dur">28 min</span></div>
+              <div class="run-row"><span class="badge success">成功</span><span class="run-name">daily_sync_pipeline</span><span class="run-time">2026-03-25 02:00</span><span class="run-dur">31 min</span></div>
+              <div class="run-row"><span class="badge warn">告警</span><span class="run-name">daily_sync_pipeline</span><span class="run-time">2026-03-24 02:00</span><span class="run-dur">52 min</span></div>
+              <div class="run-row"><span class="badge error">失败</span><span class="run-name">daily_sync_pipeline</span><span class="run-time">2026-03-23 02:00</span><span class="run-dur">8 min</span></div>
+              <div class="run-row"><span class="badge success">成功</span><span class="run-name">user_quality_check</span><span class="run-time">2026-03-26 04:10</span><span class="run-dur">3 min</span></div>
+              <div class="run-row"><span class="badge error">失败</span><span class="run-name">user_quality_check</span><span class="run-time">2026-03-26 04:10</span><span class="run-dur">1 min</span></div>
+            </div>
+          </div>
+
+          <!-- 告警规则 -->
+          <div id="rtab-ops-rules" style="display:none">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+              <div class="section-title">告警规则配置</div>
+              <button class="btn btn-primary btn-sm">+ 新建规则</button>
+            </div>
+            <table class="result-table">
+              <thead><tr><th>规则名称</th><th>触发条件</th><th>级别</th><th>通知方式</th><th>状态</th></tr></thead>
+              <tbody>
+                <tr><td>任务失败告警</td><td>任意任务连续失败 ≥ 1 次</td><td><span class="badge error">P0</span></td><td>企微 + 电话</td><td><span class="badge success">启用</span></td></tr>
+                <tr><td>延迟超时告警</td><td>任务运行时长超预期 150%</td><td><span class="badge warn">P1</span></td><td>企微</td><td><span class="badge success">启用</span></td></tr>
+                <tr><td>数据量异常</td><td>当日数据量偏差 > 30%</td><td><span class="badge warn">P1</span></td><td>企微</td><td><span class="badge success">启用</span></td></tr>
+                <tr><td>SLA 预警</td><td>SLA 达成率 < 95%</td><td><span class="badge info">P2</span></td><td>日报汇总</td><td><span class="badge success">启用</span></td></tr>
+                <tr><td>空值率超阈值</td><td>关键字段空值率 > 5%</td><td><span class="badge error">P0</span></td><td>企微 + 阻断下游</td><td><span class="badge success">启用</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ COLLAB ═══ -->
+  <div class="view" id="view-collab">
+    <div class="devclaw-layout">
+      <div class="agent-panel">
+        <div class="agent-header">
+          <div>
+            <div class="agent-title">项目助手</div>
+            <div class="agent-status">3 个需求待处理</div>
+          </div>
+        </div>
+        <div class="agent-messages">
+          <div class="msg agent">
+            <div class="msg-role">PROJECT AGENT</div>
+            <div class="msg-bubble">我帮你管理数据开发需求。你可以用自然语言提交需求，我会自动拆解任务、分配负责人、追踪进度。</div>
+          </div>
+          <div class="msg user">
+            <div class="msg-role">YOU</div>
+            <div class="msg-bubble">我需要一个华南区 GMV 实时大屏，要能看到分渠道的数据，每 5 分钟刷新一次</div>
+          </div>
+          <div class="msg tool">
+            <div class="msg-role">TOOL CALL</div>
+            <div class="msg-bubble">
+              <div class="tool-call">
+                <div class="tool-icon">📋</div>
+                <div>
+                  <div class="tool-name">create_task</div>
+                  <div class="tool-args">已拆解为 3 个子任务，预计工期 3 天</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="msg agent">
+            <div class="msg-role">PROJECT AGENT</div>
+            <div class="msg-bubble">已创建需求并拆解为 3 个子任务：<br>1. 实时数据流接入（1天）<br>2. 大屏 SQL 开发（1天）<br>3. 前端展示接入（1天）<br><br>已分配给张三，预计 3 月 29 日完成。</div>
+          </div>
+        </div>
+        <div class="agent-input-area">
+          <div class="agent-input-wrap">
+            <textarea class="agent-input" placeholder="提交新需求..." rows="1"></textarea>
+            <button class="agent-send">↑</button>
+          </div>
+        </div>
+      </div>
+      <div class="right-panel">
+        <div class="right-content">
+          <div class="section-title">需求看板</div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+            <div>
+              <div style="font-size:11px;font-family:'Space Mono',monospace;font-weight:700;color:var(--text3);margin-bottom:10px;letter-spacing:.08em">📥 待开发 · 3</div>
+              <div class="skill-card" style="margin-bottom:8px">
+                <div style="font-size:13px;font-weight:600;margin-bottom:6px">用户行为漏斗分析</div>
+                <div style="font-size:11px;color:var(--text2);margin-bottom:8px">分析注册→购买转化漏斗，找出流失节点</div>
+                <div style="display:flex;gap:6px"><span class="badge info">分析需求</span><span class="badge gray">P1</span></div>
+              </div>
+              <div class="skill-card" style="margin-bottom:8px">
+                <div style="font-size:13px;font-weight:600;margin-bottom:6px">商品库存预警接入</div>
+                <div style="font-size:11px;color:var(--text2);margin-bottom:8px">库存低于安全库存时自动告警</div>
+                <div style="display:flex;gap:6px"><span class="badge info">数据同步</span><span class="badge gray">P2</span></div>
+              </div>
+            </div>
+            <div>
+              <div style="font-size:11px;font-family:'Space Mono',monospace;font-weight:700;color:var(--text3);margin-bottom:10px;letter-spacing:.08em">⚙️ 开发中 · 2</div>
+              <div class="skill-card" style="margin-bottom:8px;border-color:rgba(0,87,255,.2)">
+                <div style="font-size:13px;font-weight:600;margin-bottom:6px">华南区 GMV 实时大屏</div>
+                <div style="font-size:11px;color:var(--text2);margin-bottom:8px">负责人：张三 · 预计 3/29</div>
+                <div style="height:4px;background:rgba(255,255,255,.06);border-radius:2px;margin-bottom:8px;overflow:hidden"><div style="height:100%;width:40%;background:var(--accent2);border-radius:2px"></div></div>
+                <div style="display:flex;gap:6px"><span class="badge info">数据加工</span><span class="badge warn">Review 中</span></div>
+              </div>
+              <div class="skill-card" style="margin-bottom:8px;border-color:rgba(0,87,255,.2)">
+                <div style="font-size:13px;font-weight:600;margin-bottom:6px">退款率异常告警规则</div>
+                <div style="font-size:11px;color:var(--text2);margin-bottom:8px">负责人：李四 · 预计 3/28</div>
+                <div style="height:4px;background:rgba(255,255,255,.06);border-radius:2px;margin-bottom:8px;overflow:hidden"><div style="height:100%;width:80%;background:var(--accent2);border-radius:2px"></div></div>
+                <div style="display:flex;gap:6px"><span class="badge info">数据校验</span><span class="badge info">测试中</span></div>
+              </div>
+            </div>
+            <div>
+              <div style="font-size:11px;font-family:'Space Mono',monospace;font-weight:700;color:var(--text3);margin-bottom:10px;letter-spacing:.08em">✅ 已上线 · 5</div>
+              <div class="skill-card" style="margin-bottom:8px">
+                <div style="font-size:13px;font-weight:600;margin-bottom:6px">订单增量同步 v2.1</div>
+                <div style="font-size:11px;color:var(--success);margin-bottom:8px">运行稳定 · 已上线 7 天</div>
+                <div style="display:flex;gap:6px"><span class="badge success">已上线</span></div>
+              </div>
+              <div class="skill-card" style="margin-bottom:8px">
+                <div style="font-size:13px;font-weight:600;margin-bottom:6px">GMV 日报指标体系</div>
+                <div style="font-size:11px;color:var(--success);margin-bottom:8px">运行稳定 · 已上线 14 天</div>
+                <div style="display:flex;gap:6px"><span class="badge success">已上线</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ ANALYSIS ═══ -->
+  <div class="view" id="view-analysis">
+    <div class="coming-soon">
+      <div class="coming-soon-icon">📈</div>
+      <div class="coming-soon-title">AnalysisClaw</div>
+      <div class="coming-soon-desc">对话式 BI · 自然语言提问即出图<br>智能指标体系 · 多维下钻归因<br><br>即将开放，敬请期待</div>
+    </div>
+  </div>
+
+  <!-- ═══ MARKETING ═══ -->
+  <div class="view" id="view-marketing">
+    <div class="coming-soon">
+      <div class="coming-soon-icon">🎯</div>
+      <div class="coming-soon-title">MarketingClaw</div>
+      <div class="coming-soon-desc">自然语言人群圈选 · 策略 A/B 测试<br>多渠道触达 · 效果闭环追踪<br><br>即将开放，敬请期待</div>
+    </div>
+  </div>
+
+  <!-- ═══ SECURITY ═══ -->
+  <div class="view" id="view-security">
+    <div class="devclaw-layout">
+
+      <!-- 左侧 Agent -->
+      <div class="agent-panel">
+        <div class="agent-header">
+          <div>
+            <div class="agent-title">安全助手</div>
+            <div class="agent-status">合规检查通过 · 无高危风险</div>
+          </div>
+        </div>
+        <div class="agent-messages">
+          <div class="msg agent">
+            <div class="msg-role">SECURITY AGENT</div>
+            <div class="msg-bubble">我负责平台的安全与权限管控。你可以：<br>• 查询某用户/角色的权限范围<br>• 配置字段脱敏规则<br>• 审计数据访问记录<br>• 检测异常访问行为</div>
+          </div>
+          <div class="msg user">
+            <div class="msg-role">YOU</div>
+            <div class="msg-bubble">order_amount 字段对业务分析师要脱敏</div>
+          </div>
+          <div class="msg tool">
+            <div class="msg-role">TOOL CALL</div>
+            <div class="msg-bubble">
+              <div class="tool-call">
+                <div class="tool-icon">🔒</div>
+                <div>
+                  <div class="tool-name">apply_column_mask</div>
+                  <div class="tool-args">table: dwd_orders_detail · column: order_amount · role: analyst</div>
+                  <div class="tool-result">已应用：金额范围显示（如 "1000-5000元"），隐藏精确值</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="msg agent">
+            <div class="msg-role">SECURITY AGENT</div>
+            <div class="msg-bubble">✅ 已为 <strong>业务分析师</strong> 角色配置 <strong>order_amount</strong> 字段脱敏规则：<br><br>• 规则类型：金额范围化<br>• 效果：精确金额 → 区间显示<br>• 生效范围：dwd_orders_detail 及下游所有衍生表<br><br>已记录到审计日志。</div>
+          </div>
+        </div>
+        <div class="agent-input-area">
+          <div class="agent-suggestions">
+            <div class="suggestion-chip" onclick="securityChat(this)">查看异常访问</div>
+            <div class="suggestion-chip" onclick="securityChat(this)">手机号脱敏配置</div>
+            <div class="suggestion-chip" onclick="securityChat(this)">导出审计报告</div>
+          </div>
+          <div class="agent-input-wrap">
+            <textarea class="agent-input" placeholder="询问权限或安全问题..." rows="1"></textarea>
+            <button class="agent-send">↑</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧面板 -->
+      <div class="right-panel">
+        <div class="right-tabs">
+          <div class="right-tab active" onclick="switchRightTab('sec-roles', this)">角色与权限</div>
+          <div class="right-tab" onclick="switchRightTab('sec-masking', this)">数据脱敏</div>
+          <div class="right-tab" onclick="switchRightTab('sec-rowpolicy', this)">行级过滤</div>
+          <div class="right-tab" onclick="switchRightTab('sec-audit', this)">访问审计</div>
+        </div>
+        <div class="right-content">
+
+          <!-- 角色与权限 -->
+          <div id="rtab-sec-roles">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+              <div class="section-title">角色权限矩阵</div>
+              <button class="btn btn-primary btn-sm">+ 新建角色</button>
+            </div>
+
+
+
+            <!-- 角色权限矩阵表 -->
+            <div style="overflow-x:auto">
+              <table class="result-table" style="min-width:700px">
+                <thead>
+                  <tr>
+                    <th>角色</th>
+                    <th>Skill 工坊</th>
+                    <th>开发工作台</th>
+                    <th>数据资产</th>
+                    <th>调度运维</th>
+                    <th>敏感字段</th>
+                    <th>成员数</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>平台管理员</strong></td>
+                    <td><span class="badge success">完全控制</span></td>
+                    <td><span class="badge success">完全控制</span></td>
+                    <td><span class="badge success">完全控制</span></td>
+                    <td><span class="badge success">完全控制</span></td>
+                    <td><span class="badge success">明文可见</span></td>
+                    <td>2</td>
+                  </tr>
+                  <tr>
+                    <td><strong>数据工程师</strong></td>
+                    <td><span class="badge info">创建/编辑</span></td>
+                    <td><span class="badge info">完全访问</span></td>
+                    <td><span class="badge info">读写</span></td>
+                    <td><span class="badge info">查看/触发</span></td>
+                    <td><span class="badge warn">部分脱敏</span></td>
+                    <td>8</td>
+                  </tr>
+                  <tr>
+                    <td><strong>业务分析师</strong></td>
+                    <td><span class="badge gray">只读</span></td>
+                    <td><span class="badge info">查询</span></td>
+                    <td><span class="badge gray">只读</span></td>
+                    <td><span class="badge gray">只读</span></td>
+                    <td><span class="badge error">强制脱敏</span></td>
+                    <td>15</td>
+                  </tr>
+                  <tr>
+                    <td><strong>外部合作方</strong></td>
+                    <td><span class="badge gray">禁止</span></td>
+                    <td><span class="badge gray">禁止</span></td>
+                    <td><span class="badge gray">指定表只读</span></td>
+                    <td><span class="badge gray">禁止</span></td>
+                    <td><span class="badge error">全部脱敏</span></td>
+                    <td>3</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div style="margin-top:20px">
+              <div class="section-title">成员管理</div>
+              <table class="result-table">
+                <thead><tr><th>成员</th><th>角色</th><th>所属域</th><th>最后活跃</th><th>操作</th></tr></thead>
+                <tbody>
+                  <tr><td>张三</td><td><span class="badge info">数据工程师</span></td><td>交易数据域</td><td>10 分钟前</td><td><button class="btn btn-ghost btn-sm">编辑</button></td></tr>
+                  <tr><td>李四</td><td><span class="badge info">数据工程师</span></td><td>用户行为域</td><td>1 小时前</td><td><button class="btn btn-ghost btn-sm">编辑</button></td></tr>
+                  <tr><td>王五</td><td><span class="badge gray">业务分析师</span></td><td>全平台</td><td>3 小时前</td><td><button class="btn btn-ghost btn-sm">编辑</button></td></tr>
+                  <tr><td>赵六（外部）</td><td><span class="badge error">外部合作方</span></td><td>指定表</td><td>昨天</td><td><button class="btn btn-ghost btn-sm">编辑</button></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 数据脱敏 -->
+          <div id="rtab-sec-masking" style="display:none">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+              <div class="section-title">字段级脱敏规则</div>
+              <button class="btn btn-primary btn-sm">+ 新建规则</button>
+            </div>
+
+            <div style="background:rgba(255,170,68,.06);border:1px solid rgba(255,170,68,.15);border-radius:10px;padding:12px;margin-bottom:16px;font-size:12px;color:var(--text2);line-height:1.7">
+              💡 <strong style="color:var(--warn)">字段级脱敏</strong>：不同角色访问同一张表时，敏感字段自动按规则脱敏，无需修改 SQL，对业务透明。参考 Snowflake Dynamic Data Masking、Databricks Column Masks。
+            </div>
+
+            <table class="result-table">
+              <thead>
+                <tr><th>字段</th><th>所属表</th><th>脱敏规则</th><th>生效角色</th><th>示例效果</th><th>状态</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code style="color:var(--success)">phone_number</code></td>
+                  <td>dwd_users_profile</td>
+                  <td><span class="badge warn">手机号掩码</span></td>
+                  <td>分析师 / 外部</td>
+                  <td style="font-family:'Space Mono',monospace;font-size:11px;color:var(--text2)">138****8888</td>
+                  <td><span class="badge success">已启用</span></td>
+                </tr>
+                <tr>
+                  <td><code style="color:var(--success)">id_card</code></td>
+                  <td>dwd_users_profile</td>
+                  <td><span class="badge warn">身份证掩码</span></td>
+                  <td>分析师 / 外部</td>
+                  <td style="font-family:'Space Mono',monospace;font-size:11px;color:var(--text2)">310***********1234</td>
+                  <td><span class="badge success">已启用</span></td>
+                </tr>
+                <tr>
+                  <td><code style="color:var(--success)">order_amount</code></td>
+                  <td>dwd_orders_detail</td>
+                  <td><span class="badge warn">金额范围化</span></td>
+                  <td>分析师</td>
+                  <td style="font-family:'Space Mono',monospace;font-size:11px;color:var(--text2)">1000-5000元</td>
+                  <td><span class="badge success">已启用</span></td>
+                </tr>
+                <tr>
+                  <td><code style="color:var(--success)">email</code></td>
+                  <td>dwd_users_profile</td>
+                  <td><span class="badge warn">邮箱掩码</span></td>
+                  <td>外部合作方</td>
+                  <td style="font-family:'Space Mono',monospace;font-size:11px;color:var(--text2)">zh***@gmail.com</td>
+                  <td><span class="badge success">已启用</span></td>
+                </tr>
+                <tr>
+                  <td><code style="color:var(--text3)">address</code></td>
+                  <td>dwd_users_profile</td>
+                  <td><span class="badge gray">地址模糊化</span></td>
+                  <td>外部合作方</td>
+                  <td style="font-family:'Space Mono',monospace;font-size:11px;color:var(--text2)">广东省广州市**区</td>
+                  <td><span class="badge gray">草稿</span></td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div style="margin-top:20px">
+              <div class="section-title">脱敏规则类型</div>
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+                <div style="background:var(--bg3);border-radius:8px;padding:12px">
+                  <div style="font-size:12px;font-weight:700;margin-bottom:4px">🔢 数值范围化</div>
+                  <div style="font-size:11px;color:var(--text2)">精确数值 → 区间（如金额、年龄）</div>
+                </div>
+                <div style="background:var(--bg3);border-radius:8px;padding:12px">
+                  <div style="font-size:12px;font-weight:700;margin-bottom:4px">📱 字符掩码</div>
+                  <div style="font-size:11px;color:var(--text2)">中间字符替换为 * （手机、身份证）</div>
+                </div>
+                <div style="background:var(--bg3);border-radius:8px;padding:12px">
+                  <div style="font-size:12px;font-weight:700;margin-bottom:4px">🔀 哈希替换</div>
+                  <div style="font-size:11px;color:var(--text2)">不可逆哈希，保留关联分析能力</div>
+                </div>
+                <div style="background:var(--bg3);border-radius:8px;padding:12px">
+                  <div style="font-size:12px;font-weight:700;margin-bottom:4px">🌍 地理模糊</div>
+                  <div style="font-size:11px;color:var(--text2)">精确地址 → 城市/区级别</div>
+                </div>
+                <div style="background:var(--bg3);border-radius:8px;padding:12px">
+                  <div style="font-size:12px;font-weight:700;margin-bottom:4px">📅 日期泛化</div>
+                  <div style="font-size:11px;color:var(--text2)">精确日期 → 月份/季度</div>
+                </div>
+                <div style="background:var(--bg3);border-radius:8px;padding:12px">
+                  <div style="font-size:12px;font-weight:700;margin-bottom:4px">🚫 完全隐藏</div>
+                  <div style="font-size:11px;color:var(--text2)">字段返回 NULL，彻底不可见</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 行级过滤 -->
+          <div id="rtab-sec-rowpolicy" style="display:none">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+              <div class="section-title">行级访问策略</div>
+              <button class="btn btn-primary btn-sm">+ 新建策略</button>
+            </div>
+
+            <div style="background:rgba(124,58,237,.06);border:1px solid rgba(124,58,237,.2);border-radius:10px;padding:12px;margin-bottom:16px;font-size:12px;color:var(--text2);line-height:1.7">
+              💡 <strong style="color:#bb99ff">行级过滤</strong>：同一张表，不同角色/用户只能看到属于自己权限范围内的数据行。参考 Snowflake Row Access Policy、Databricks Row Filters。
+            </div>
+
+            <table class="result-table">
+              <thead>
+                <tr><th>策略名称</th><th>作用表</th><th>过滤条件</th><th>生效角色</th><th>状态</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>区域数据隔离</strong></td>
+                  <td>dwd_orders_detail</td>
+                  <td style="font-family:'Space Mono',monospace;font-size:11px;color:var(--success)">region = current_user_region()</td>
+                  <td>区域运营</td>
+                  <td><span class="badge success">已启用</span></td>
+                </tr>
+                <tr>
+                  <td><strong>渠道数据隔离</strong></td>
+                  <td>dwd_orders_detail</td>
+                  <td style="font-family:'Space Mono',monospace;font-size:11px;color:var(--success)">channel_id IN user_channels()</td>
+                  <td>渠道运营</td>
+                  <td><span class="badge success">已启用</span></td>
+                </tr>
+                <tr>
+                  <td><strong>外部合作方隔离</strong></td>
+                  <td>ads_gmv_daily</td>
+                  <td style="font-family:'Space Mono',monospace;font-size:11px;color:var(--success)">partner_id = current_partner()</td>
+                  <td>外部合作方</td>
+                  <td><span class="badge success">已启用</span></td>
+                </tr>
+                <tr>
+                  <td><strong>时间窗口限制</strong></td>
+                  <td>dwd_users_profile</td>
+                  <td style="font-family:'Space Mono',monospace;font-size:11px;color:var(--warn)">dt >= DATEADD(day,-90,CURRENT_DATE)</td>
+                  <td>业务分析师</td>
+                  <td><span class="badge warn">草稿</span></td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div style="margin-top:20px;background:var(--bg3);border-radius:10px;padding:16px">
+              <div style="font-size:12px;font-weight:700;margin-bottom:10px;font-family:'Space Mono',monospace;color:var(--text2)">策略效果预览</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                <div>
+                  <div style="font-size:11px;color:var(--text3);margin-bottom:6px">管理员视角（全量数据）</div>
+                  <div style="background:rgba(0,0,0,.3);border-radius:6px;padding:10px;font-family:'Space Mono',monospace;font-size:11px;color:var(--text2)">
+                    华南 · 直销 · ¥2,847,392<br>
+                    华东 · 代理 · ¥1,923,847<br>
+                    华北 · 营销 · ¥1,456,293<br>
+                    <span style="color:var(--text3)">... 共 15,234 行</span>
+                  </div>
+                </div>
+                <div>
+                  <div style="font-size:11px;color:var(--text3);margin-bottom:6px">华南区运营视角（仅华南）</div>
+                  <div style="background:rgba(0,0,0,.3);border-radius:6px;padding:10px;font-family:'Space Mono',monospace;font-size:11px;color:var(--text2)">
+                    华南 · 直销 · ¥2,847,392<br>
+                    华南 · 代理 · ¥987,234<br>
+                    华南 · 抖音 · ¥654,123<br>
+                    <span style="color:var(--text3)">... 共 4,521 行</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 访问审计 -->
+          <div id="rtab-sec-audit" style="display:none">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+              <div class="section-title">访问审计日志</div>
+              <div style="display:flex;gap:8px">
+                <button class="btn btn-ghost btn-sm">筛选</button>
+                <button class="btn btn-primary btn-sm">导出报告</button>
+              </div>
+            </div>
+
+            <!-- 异常检测 -->
+            <div style="background:rgba(255,102,102,.07);border:1px solid rgba(255,102,102,.2);border-radius:10px;padding:12px;margin-bottom:16px">
+              <div style="font-size:12px;font-weight:700;color:var(--error);margin-bottom:8px">🚨 AI 异常检测 · 发现 1 条可疑行为</div>
+              <div style="font-size:12px;color:var(--text2);line-height:1.7">
+                <strong>赵六（外部合作方）</strong> 今日 09:23 尝试访问 <code style="color:var(--warn)">dwd_users_profile.id_card</code> 字段，已被行级策略拦截。该用户近 7 天访问频率异常升高（+340%），建议复查权限配置。
+              </div>
+              <div style="display:flex;gap:8px;margin-top:8px">
+                <button class="btn btn-ghost btn-sm">查看详情</button>
+                <button class="btn btn-sm" style="background:rgba(255,102,102,.2);color:var(--error);border:1px solid rgba(255,102,102,.3)">暂停访问</button>
+              </div>
+            </div>
+
+            <table class="result-table">
+              <thead>
+                <tr><th>时间</th><th>用户</th><th>操作</th><th>对象</th><th>结果</th><th>IP</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="font-family:'Space Mono',monospace;font-size:11px">10:47:23</td>
+                  <td>张三</td>
+                  <td>执行 Skill</td>
+                  <td>order_sync_ods</td>
+                  <td><span class="badge success">成功</span></td>
+                  <td style="font-family:'Space Mono',monospace;font-size:11px;color:var(--text3)">10.0.1.12</td>
+                </tr>
+                <tr>
+                  <td style="font-family:'Space Mono',monospace;font-size:11px">10:31:05</td>
+                  <td>王五</td>
+                  <td>查询数据</td>
+                  <td>dwd_orders_detail</td>
+                  <td><span class="badge success">成功（脱敏）</span></td>
+                  <td style="font-family:'Space Mono',monospace;font-size:11px;color:var(--text3)">10.0.2.34</td>
+                </tr>
+                <tr>
+                  <td style="font-family:'Space Mono',monospace;font-size:11px">09:23:41</td>
+                  <td style="color:var(--error)">赵六</td>
+                  <td>访问字段</td>
+                  <td style="color:var(--warn)">id_card（敏感）</td>
+                  <td><span class="badge error">已拦截</span></td>
+                  <td style="font-family:'Space Mono',monospace;font-size:11px;color:var(--text3)">外网 IP</td>
+                </tr>
+                <tr>
+                  <td style="font-family:'Space Mono',monospace;font-size:11px">08:15:30</td>
+                  <td>李四</td>
+                  <td>修改 Skill</td>
+                  <td>gmv_daily_calc v1.3</td>
+                  <td><span class="badge success">成功</span></td>
+                  <td style="font-family:'Space Mono',monospace;font-size:11px;color:var(--text3)">10.0.1.45</td>
+                </tr>
+                <tr>
+                  <td style="font-family:'Space Mono',monospace;font-size:11px">02:15:00</td>
+                  <td>DataAgent</td>
+                  <td>自动执行</td>
+                  <td>order_sync_ods</td>
+                  <td><span class="badge success">成功</span></td>
+                  <td style="font-family:'Space Mono',monospace;font-size:11px;color:var(--text3)">系统内部</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div style="margin-top:20px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px">
+              <div style="background:var(--bg3);border-radius:8px;padding:12px;text-align:center">
+                <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--success)">1,247</div>
+                <div style="font-size:11px;color:var(--text3);font-family:'Space Mono',monospace">今日访问</div>
+              </div>
+              <div style="background:var(--bg3);border-radius:8px;padding:12px;text-align:center">
+                <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--warn)">3</div>
+                <div style="font-size:11px;color:var(--text3);font-family:'Space Mono',monospace">脱敏触发</div>
+              </div>
+              <div style="background:var(--bg3);border-radius:8px;padding:12px;text-align:center">
+                <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--error)">1</div>
+                <div style="font-size:11px;color:var(--text3);font-family:'Space Mono',monospace">访问拦截</div>
+              </div>
+              <div style="background:var(--bg3);border-radius:8px;padding:12px;text-align:center">
+                <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--accent2)">100%</div>
+                <div style="font-size:11px;color:var(--text3);font-family:'Space Mono',monospace">审计覆盖</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+</div><!-- /workspace -->
+</div><!-- /app -->
+
+<script>
+// ── View switching ──
+function switchView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  const v = document.getElementById('view-' + name);
+  if (v) v.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+}
+
+function switchClaw(claw) {
+  document.querySelectorAll('.claw-tab').forEach(t => t.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  const sidebar = document.getElementById('sidebar');
+  if (claw === 'analysis') {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('view-analysis').classList.add('active');
+  } else if (claw === 'marketing') {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('view-marketing').classList.add('active');
+  } else {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('view-skill-workshop').classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.querySelector('.nav-item').classList.add('active');
+  }
+}
+
+// ── Right tab switching ──
+function switchRightTab(name, el) {
+  const panel = el.closest('.right-panel');
+  panel.querySelectorAll('.right-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  // hide all rtabs in this panel
+  panel.querySelectorAll('[id^="rtab-"]').forEach(t => t.style.display = 'none');
+  const target = panel.querySelector('#rtab-' + name);
+  if (target) target.style.display = '';
+}
+
+// ── Agent chat ──
+const DEMO_FLOWS = {
+  '同步订单增量数据': [
+    { role: 'user', text: '同步订单增量数据' },
+    { role: 'tool', name: 'check_skill', args: '查找已有 Skill: order_sync_ods', result: '找到 v2.1，状态：运行中' },
+    { role: 'agent', text: '找到已有 Skill <strong>order_sync_ods v2.1</strong>，当前状态正常，今日 02:15 已成功执行，同步了 2.3GB 数据。\n\n需要手动触发一次立即同步吗？' }
+  ],
+  '检查数据质量': [
+    { role: 'user', text: '检查数据质量' },
+    { role: 'tool', name: 'run_quality_check', args: '扫描所有数据表...', result: '发现 2 个问题' },
+    { role: 'agent', text: '质量检查完成，发现 <strong>2 个问题</strong>：\n\n🔴 <strong>ods_users_full</strong> — 空值率 23%（阈值 5%），建议立即处理\n🟡 <strong>ads_region_gmv</strong> — 质量评分 65，有 3 个字段格式异常\n\n需要我帮你自动修复吗？' }
+  ],
+  '分析 GMV 异常': [
+    { role: 'user', text: '分析 GMV 异常' },
+    { role: 'tool', name: 'query_metric', args: 'metric: GMV, period: 近7天, dim: 渠道+区域', result: '检测到华南区昨日 GMV 下降 18%' },
+    { role: 'tool', name: 'root_cause_analysis', args: '分析华南区 GMV 下降原因...', result: '找到 2 个可能原因' },
+    { role: 'agent', text: '发现异常：<strong>华南区昨日 GMV 下降 18%</strong>\n\nAI 根因分析：\n1. 内容营销渠道昨日 14:00-18:00 出现 4 小时数据断流，影响 GMV 约 340 万\n2. 华南区退款率上升至 8.3%（正常 3.2%），主要集中在服务类业务\n\n建议：排查内容营销渠道数据断流原因，同时关注服务类退款异常。' }
+  ],
+  '创建新 Skill': [
+    { role: 'user', text: '创建新 Skill' },
+    { role: 'agent', text: '好的！请告诉我你想创建什么类型的 Skill？\n\n• 📥 <strong>数据同步</strong> — 从源系统同步数据到数仓\n• ⚙️ <strong>数据加工</strong> — ETL 转换、指标计算\n• ✅ <strong>数据校验</strong> — 质量检查、异常告警\n• 🔌 <strong>数据发布</strong> — 生成 API、推送报告\n\n或者直接描述你的需求，我来帮你选择合适的类型。' }
+  ]
+};
+
+function sendSuggestion(el) {
+  const text = el.textContent;
+  document.getElementById('suggestions').style.display = 'none';
+  playFlow(DEMO_FLOWS[text] || [{ role: 'user', text }, { role: 'agent', text: '好的，我来帮你处理这个需求...' }]);
+}
+
+function sendMessage() {
+  const input = document.getElementById('agent-input');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  document.getElementById('suggestions').style.display = 'none';
+  playFlow([
+    { role: 'user', text },
+    { role: 'tool', name: 'analyze_intent', args: '分析用户意图...', result: '已理解需求' },
+    { role: 'agent', text: '收到！我正在处理你的需求，请稍候...' }
+  ]);
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function playFlow(flow) {
+  const container = document.getElementById('agent-messages');
+  let delay = 0;
+  flow.forEach(msg => {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'msg ' + msg.role;
+      if (msg.role === 'tool') {
+        el.innerHTML = `<div class="msg-role">TOOL CALL</div><div class="msg-bubble"><div class="tool-call"><div class="tool-icon">⚡</div><div><div class="tool-name">${msg.name}</div><div class="tool-args">${msg.args}</div>${msg.result ? `<div class="tool-result">${msg.result}</div>` : ''}</div></div></div>`;
+      } else {
+        const roleLabel = msg.role === 'user' ? 'YOU' : 'DATAAGENT';
+        el.innerHTML = `<div class="msg-role">${roleLabel}</div><div class="msg-bubble">${msg.text.replace(/\n/g,'<br>')}</div>`;
+      }
+      container.appendChild(el);
+      container.scrollTop = container.scrollHeight;
+    }, delay);
+    delay += msg.role === 'tool' ? 600 : 900;
+  });
+}
+
+function createSkillDemo() {
+  document.getElementById('suggestions').style.display = 'none';
+  playFlow(DEMO_FLOWS['创建新 Skill']);
+}
+
+// ── OpsAgent 对话 ──
+const OPS_FLOWS = {
+  '一键修复': [
+    { role: 'tool', name: 'rollback_data', args: 'table: ods_crm_users · dt: 2026-03-25', result: '已回滚 23,847 条异常记录' },
+    { role: 'tool', name: 'trigger_resync', args: 'source: CRM · target: ods_crm_users · mode: full', result: '重新同步任务已触发，预计 8 分钟完成' },
+    { role: 'agent', text: '✅ P0 告警已处理：\n\n1. 已回滚 23,847 条格式异常数据\n2. 已触发 CRM 数据重新同步（预计 8 分钟）\n3. 下游 3 个报表任务已暂停，同步完成后自动恢复\n\n告警状态已更新为「处理中」，完成后通知你。' }
+  ],
+  '一键修复 P0': [
+    { role: 'tool', name: 'rollback_data', args: 'table: ods_crm_users · dt: 2026-03-25', result: '已回滚 23,847 条异常记录' },
+    { role: 'tool', name: 'trigger_resync', args: 'source: CRM · target: ods_crm_users', result: '重新同步任务已触发' },
+    { role: 'agent', text: '✅ P0 已修复，数据回滚 + 重新同步已触发，下游任务暂停等待恢复。' }
+  ],
+  '查看详情': [
+    { role: 'tool', name: 'get_alert_detail', args: 'alert_id: P0-20260326-001', result: '返回完整错误堆栈和影响范围' },
+    { role: 'agent', text: '**P0 告警详情：**\n\n• 任务：user_quality_check v0.9\n• 失败时间：04:10:23\n• 错误：空值率 23.4%（阈值 5%）\n• 影响字段：phone_number, email\n• 影响下游：ads_user_seg、ads_daily_report、dws_user_label\n• 根因：CRM 系统 2026-03-25 22:30 批量推送了 23,847 条缺失手机号的记录' }
+  ],
+  '确认知晓': [
+    { role: 'tool', name: 'ack_alert', args: 'alert_id: P1-20260326-002 · operator: current_user', result: '已标记为知晓' },
+    { role: 'agent', text: '✅ P1 告警已确认知晓，已记录到审计日志。\n\ndwd_clean_join 当前进度 67%，预计 09:48 完成，不影响下游 SLA。' }
+  ],
+  '分析根因': [
+    { role: 'tool', name: 'analyze_root_cause', args: '扫描近 24h 任务日志 + 数据量变化...', result: '发现 2 个关联异常' },
+    { role: 'agent', text: '**根因分析报告：**\n\n🔴 P0 根因：CRM 系统昨晚批量导入时未做字段校验，导致 23,847 条空值记录流入 ODS\n\n🟡 P1 根因：上游业务系统今日数据量激增 340%（节假日补录），属正常波动，已自动扩容处理\n\n**建议：**\n1. 在 ODS 接入层加空值率前置校验（可用 quality_completeness_check 模板）\n2. 对 CRM 数据源设置数据量异常告警规则' }
+  ],
+  '查看今日 SLA': [
+    { role: 'tool', name: 'get_sla_report', args: 'date: 2026-03-26', result: '已计算 158 个任务的 SLA 达成情况' },
+    { role: 'agent', text: '**今日 SLA 报告（截至当前）：**\n\n• 总任务数：158\n• 按时完成：156（98.7%）\n• 延迟完成：1（dwd_clean_join，延迟 18min）\n• 失败：1（user_quality_check，已处理中）\n\n**SLA 目标：99%**，当前 98.7%，略低于目标，主要受今日 P0 告警影响。' }
+  ],
+  '设置告警规则': [
+    { role: 'agent', text: '你想设置什么类型的告警规则？\n\n• **数据量异常**：当日数据量偏差超过阈值\n• **任务延迟**：运行时长超预期比例\n• **字段质量**：空值率/重复率超阈值\n• **自定义 SQL**：用 SQL 表达任意检测逻辑\n\n告诉我具体需求，我来帮你配置。' }
+  ]
+};
+
+function opsChat(text) {
+  const msgs = document.getElementById('ops-messages');
+  // 用户消息
+  const userEl = document.createElement('div');
+  userEl.className = 'msg user';
+  userEl.innerHTML = `<div class="msg-role">YOU</div><div class="msg-bubble">${text}</div>`;
+  msgs.appendChild(userEl);
+  msgs.scrollTop = msgs.scrollHeight;
+
+  const flow = OPS_FLOWS[text] || [{ role: 'agent', text: `正在处理「${text}」，请稍候...` }];
+  let delay = 400;
+  flow.forEach(msg => {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'msg ' + msg.role;
+      if (msg.role === 'tool') {
+        el.innerHTML = `<div class="msg-role">TOOL CALL</div><div class="msg-bubble"><div class="tool-call"><div class="tool-icon">⚡</div><div><div class="tool-name">${msg.name}</div><div class="tool-args">${msg.args}</div>${msg.result ? `<div class="tool-result">${msg.result}</div>` : ''}</div></div></div>`;
+      } else {
+        el.innerHTML = `<div class="msg-role">OPS AGENT</div><div class="msg-bubble">${msg.text.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')}</div>`;
+      }
+      msgs.appendChild(el);
+      msgs.scrollTop = msgs.scrollHeight;
+    }, delay);
+    delay += msg.role === 'tool' ? 700 : 900;
+  });
+}
+
+function opsKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); opsSend(); }
+}
+function opsSend() {
+  const inp = document.getElementById('ops-input');
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = '';
+  opsChat(text);
+}
+
+// ── 市场分类筛选 ──
+function switchMarketCat(cat, el) {
+  el.closest('div').querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('#market-grid .skill-card').forEach(c => {
+    c.style.display = (cat === 'all' || (c.dataset.cat||'').includes(cat)) ? '' : 'none';
+  });
+}
+
+// ── 模板库分类筛选 ──
+function switchTplCat(cat, el) {
+  el.closest('div').querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.tpl-group').forEach(g => {
+    g.style.display = (cat === 'all' || g.dataset.tplcat === cat) ? '' : 'none';
+  });
+}
+
+// ── 使用模板 ──
+function useTpl(btn) {
+  const name = btn.closest('.skill-card').querySelector('.skill-card-name').textContent;
+  const msgs = document.getElementById('agent-messages');
+  const tip = document.createElement('div');
+  tip.className = 'msg agent';
+  tip.innerHTML = `<div class="msg-role">DATAAGENT</div><div class="msg-bubble">✅ 已基于模板 <strong>${name}</strong> 创建新 Skill 草稿。<br><br>请告诉我需要修改哪些参数，我来帮你配置。</div>`;
+  msgs.appendChild(tip);
+  msgs.scrollTop = msgs.scrollHeight;
+  // 切换到我的 Skill tab
+  document.querySelectorAll('.right-tab').forEach(t => t.classList.remove('active'));
+  document.querySelector('.right-tab').classList.add('active');
+  document.querySelectorAll('[id^="rtab-"]').forEach(t => t.style.display = 'none');
+  document.getElementById('rtab-skills').style.display = '';
+}
+
+// ── 权限筛选 ──
+function filterByPerm(perm, btn) {
+  document.querySelectorAll('.perm-filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('#skill-grid-main .skill-card').forEach(card => {
+    card.style.display = (perm === 'all' || card.dataset.perm === perm) ? '' : 'none';
+  });
+}
+
+// ── 权限切换（点击标签循环切换） ──
+const PERM_CYCLE = [
+  { key: 'private', cls: 'perm-private', label: '🔒 私有' },
+  { key: 'team',    cls: 'perm-team',    label: '👥 团队' },
+  { key: 'public',  cls: 'perm-public',  label: '🌐 全平台' },
+];
+function togglePerm(badge) {
+  const card = badge.closest('.skill-card');
+  const cur = PERM_CYCLE.findIndex(p => badge.classList.contains(p.cls));
+  const next = PERM_CYCLE[(cur + 1) % PERM_CYCLE.length];
+  PERM_CYCLE.forEach(p => badge.classList.remove(p.cls));
+  badge.classList.add(next.cls);
+  badge.textContent = next.label;
+  card.dataset.perm = next.key;
+  // 同步更新 agent 对话提示
+  const msgs = document.getElementById('agent-messages');
+  const tip = document.createElement('div');
+  tip.className = 'msg agent';
+  tip.innerHTML = `<div class="msg-role">DATAAGENT</div><div class="msg-bubble">✅ 权限已更新为 <strong>${next.label}</strong>${next.key === 'public' ? '，已同步发布到 Skill 市场' : next.key === 'team' ? '，同域成员现在可以执行此 Skill' : '，仅你自己可见'}</div>`;
+  msgs.appendChild(tip);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function securityChat(el) {
+  const text = el.textContent;
+  const container = document.querySelector('#view-security .agent-messages');
+  const flows = {
+    '查看异常访问': [
+      { role: 'user', text: '查看异常访问' },
+      { role: 'tool', name: 'scan_anomaly', args: '扫描近 24 小时访问日志...', result: '发现 1 条异常' },
+      { role: 'agent', text: '发现 <strong>1 条异常访问</strong>：<br><br>🔴 赵六（外部合作方）09:23 尝试访问 <code>id_card</code> 敏感字段，已拦截。<br>近 7 天访问频率 +340%，建议复查权限或暂停访问。' }
+    ],
+    '手机号脱敏配置': [
+      { role: 'user', text: '手机号脱敏配置' },
+      { role: 'tool', name: 'get_masking_rule', args: 'column: phone_number', result: '已有规则：138****8888' },
+      { role: 'agent', text: '当前 <strong>phone_number</strong> 脱敏规则：<br>• 规则：保留前3位和后4位，中间替换为 ****<br>• 生效角色：业务分析师、外部合作方<br>• 覆盖表：dwd_users_profile 及下游<br><br>需要调整规则吗？' }
+    ],
+    '导出审计报告': [
+      { role: 'user', text: '导出审计报告' },
+      { role: 'tool', name: 'gen_audit_report', args: '生成近 30 天审计报告...', result: 'report_2026_03.pdf 已生成' },
+      { role: 'agent', text: '✅ 审计报告已生成：<br><br>• 时间范围：2026-02-26 ~ 2026-03-26<br>• 总访问次数：38,472<br>• 脱敏触发：89 次<br>• 访问拦截：3 次<br>• 异常行为：1 起<br><br>报告已导出为 PDF，可下载存档。' }
+    ]
+  };
+  const flow = flows[text] || [{ role: 'user', text }, { role: 'agent', text: '正在处理...' }];
+  let delay = 0;
+  flow.forEach(msg => {
+    setTimeout(() => {
+      const el2 = document.createElement('div');
+      el2.className = 'msg ' + msg.role;
+      if (msg.role === 'tool') {
+        el2.innerHTML = `<div class="msg-role">TOOL CALL</div><div class="msg-bubble"><div class="tool-call"><div class="tool-icon">⚡</div><div><div class="tool-name">${msg.name}</div><div class="tool-args">${msg.args}</div>${msg.result ? `<div class="tool-result">${msg.result}</div>` : ''}</div></div></div>`;
+      } else {
+        el2.innerHTML = `<div class="msg-role">${msg.role === 'user' ? 'YOU' : 'SECURITY AGENT'}</div><div class="msg-bubble">${msg.text.replace(/\n/g,'<br>')}</div>`;
+      }
+      container.appendChild(el2);
+      container.scrollTop = container.scrollHeight;
+    }, delay);
+    delay += msg.role === 'tool' ? 600 : 900;
+  });
+}
+
+function openSkillDetail(name) {
+  // 切换到工作台并展示该 Skill 的 SQL
+  switchViewDirect('workbench');
+}
+
+function switchViewDirect(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  const v = document.getElementById('view-' + name);
+  if (v) v.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const items = document.querySelectorAll('.nav-item');
+  const map = { 'skill-workshop': 0, 'workbench': 1, 'assets': 2, 'ops': 3, 'collab': 4, 'security': 5 };
+  if (map[name] !== undefined) items[map[name]].classList.add('active');
+}
+</script>
+</body>
+</html>
